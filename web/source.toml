@@ -1,0 +1,13 @@
+[ads]
+host = "10.77.18.2"
+local_net_id = "10.77.18.1.1.1"
+net_id = "5.75.145.248.1.1"
+
+# Add a block for each mapped TwinCAT signal. Use the real port and symbol or
+# @IndexGroup:IndexOffset from ADS Info. The terminal address groups its row.
+# [[signals]]
+# name = "Digital input 1"
+# terminal = 1002
+# port = 301
+# type = "bool"
+# location = "GVL_IO.DigitalIn1"

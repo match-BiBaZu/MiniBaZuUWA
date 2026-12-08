@@ -69,3 +69,27 @@ io.write(output, ads::Value{value});
 ```
 
 `Signal` akzeptiert alternativ `Address{group, offset}`. Ein `Client` bündelt Aufrufe pro Zielport. AdsLib verwendet pro Prozess eine lokale AMS Net ID. Der Client hält aufgelöste Symbol-Handles, prüft deren TwinCAT-Typ und verwirft sie bei einem ADS-Symbolversionsfehler. Nach einer abgebrochenen Verbindung sollte der Aufrufer einen neuen `Client` öffnen. Ein Schreibfehler wird an den Aufrufer gemeldet. Prüfe bei einem Timeout das Ziel, bevor du einen Schreibbefehl erneut sendest. [Beckhoff ADS-Fehlercodes](https://infosys.beckhoff.com/content/1031/tcadsnetref/374277003.html)
+
+## E/A-Status auf dem Kamera-Laptop
+
+Das Dashboard auf `MiniDashasMiniBazuBook` aktualisiert den EtherCAT-Zustand und die vorhandenen Signalwerte alle zwei Sekunden. Die Datenquelle auf dem ROSmini benutzt dessen bestehende ADS-Route zum CX9020. Der Browser lädt die Seite und ihre Status-API vom Laptop. Die Weboberfläche stellt ausschließlich lesende Statusabfragen bereit.
+
+Das Inventar zeigt den Zustand und Linkstatus jeder Klemme. Die EL3164 liefert vier Eingangsrohwerte und die EL4102 zwei DAC-Rohwerte. Für weitere Signale auf dem ROSmini je einen `[[signals]]`-Eintrag in `~/.config/minibazuuwa-dashboard/source.toml` mit dem tatsächlichen ADS-Port, Symbol oder der Adresse der verknüpften TwinCAT-Variablen anlegen. `No signal mapping` kennzeichnet eine Klemme ohne verfügbare Signalzuordnung. Die beiden Live-Ansichten verwenden ADC- bzw. DAC-Rohwerte. [Beckhoff-Dokumentation zum DAC-Rohwert](https://infosys.beckhoff.com/content/1031/el41xx/1851316619.html)
+
+### Installation als Benutzer-Dienste
+
+Auf dem ROSmini die Dateien `web/dashboard.py` und `build/minibazu-ads` nach `~/.local/share/minibazuuwa-dashboard/` und `web/source.toml` nach `~/.config/minibazuuwa-dashboard/` installieren. Eine vorhandene `source.toml` enthält die aktiven Zuordnungen. `web/minibazuuwa-status-source.service` gehört nach `~/.config/systemd/user/`.
+
+Auf dem Kamera-Laptop die Dateien `web/dashboard.py`, `web/index.html`, `web/dashboard.css` und `web/dashboard.js` nach `~/.local/share/minibazuuwa-dashboard/` installieren. `web/minibazuuwa-io-dashboard.service` gehört nach `~/.config/systemd/user/`. Beide Dienste verwenden Python ab 3.11. Bind-Adresse und Datenquelle lassen sich unter `~/.config/minibazuuwa-dashboard/web.env` mit `MINIBAZU_SOURCE_LISTEN`, `MINIBAZU_DASHBOARD_LISTEN` und `MINIBAZU_UPSTREAM` einstellen.
+
+```bash
+# ROSmini
+systemctl --user daemon-reload
+systemctl --user enable --now minibazuuwa-status-source.service
+
+# Kamera-Laptop
+systemctl --user daemon-reload
+systemctl --user enable --now minibazuuwa-io-dashboard.service
+```
+
+Die Seite ist am [Kamera-Laptop auf Port 8767](http://MiniDashasMiniBazuBook.isolated.uwa.edu.au:8767/) erreichbar. Auf dem Laptop selbst funktioniert `http://localhost:8767/`. Der Quellstatus liegt beim ROSmini auf Port 8766 unter `/api/status`.

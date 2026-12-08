@@ -18,7 +18,7 @@ constexpr std::string_view usage = R"(Usage:
   minibazu-ads --host IP --local-net-id ID --net-id ID [--port N] [--timeout-ms N] COMMAND
 
 Commands:
-  inventory                                  List configured EtherCAT masters and terminals
+  inventory [--json]                         List configured EtherCAT masters and terminals
   state                                      Read ADS and device state for the selected port
   read TYPE SIGNAL                           Read one signal
   read-many TYPE SIGNAL [TYPE SIGNAL ...]     Read multiple signals in one ADS request
@@ -131,8 +131,7 @@ std::string_view terminal_name(const Terminal& terminal) {
     return "";
 }
 
-void print_inventory(const Endpoint& endpoint) {
-    const auto masters = inventory(endpoint);
+void print_inventory(const std::vector<EthercatMaster>& masters) {
     std::cout << "EtherCAT masters: " << masters.size() << '\n';
     for (const auto& master : masters) {
         std::cout << master.name << " (" << master.net_id << ")\n";
@@ -143,6 +142,49 @@ void print_inventory(const Endpoint& endpoint) {
                       << " state=0x" << +terminal.state << " link=0x" << +terminal.link << std::dec << '\n';
         }
     }
+}
+
+void json_string(std::string_view text) {
+    constexpr std::string_view hex = "0123456789abcdef";
+    std::cout << '"';
+    for (const unsigned char character : text) {
+        if (character == '"' || character == '\\') {
+            std::cout << '\\' << character;
+        } else if (character < 0x20) {
+            std::cout << "\\u00" << hex[character >> 4] << hex[character & 0xf];
+        } else {
+            std::cout << character;
+        }
+    }
+    std::cout << '"';
+}
+
+void print_inventory_json(const std::vector<EthercatMaster>& masters) {
+    std::cout << '[';
+    bool first_master = true;
+    for (const auto& master : masters) {
+        if (!std::exchange(first_master, false)) {
+            std::cout << ',';
+        }
+        std::cout << "{\"device_id\":" << master.device_id << ",\"name\":";
+        json_string(master.name);
+        std::cout << ",\"net_id\":";
+        json_string(master.net_id);
+        std::cout << ",\"terminals\":[";
+        bool first_terminal = true;
+        for (const auto& terminal : master.terminals) {
+            if (!std::exchange(first_terminal, false)) {
+                std::cout << ',';
+            }
+            std::cout << "{\"address\":" << terminal.address << ",\"model\":";
+            json_string(terminal_name(terminal));
+            std::cout << ",\"vendor\":" << terminal.vendor << ",\"product\":" << terminal.product
+                      << ",\"revision\":" << terminal.revision << ",\"state\":" << +terminal.state
+                      << ",\"link\":" << +terminal.link << '}';
+        }
+        std::cout << "]}";
+    }
+    std::cout << "]\n";
 }
 
 int run(Args args) {
@@ -177,8 +219,13 @@ int run(Args args) {
     }
     const auto command = args.front();
     args = args.subspan(1);
-    if (command == "inventory" && args.empty()) {
-        print_inventory(endpoint);
+    if (command == "inventory" && (args.empty() || (args.size() == 1 && args.front() == "--json"))) {
+        const auto masters = inventory(endpoint);
+        if (args.empty()) {
+            print_inventory(masters);
+        } else {
+            print_inventory_json(masters);
+        }
     } else if (command == "state" && args.empty()) {
         const auto state = Client(endpoint).state();
         std::cout << "ADS state: " << state.ads << "\nDevice state: " << state.device << '\n';

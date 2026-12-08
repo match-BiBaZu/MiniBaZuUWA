@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>CX9020 I/O status</title>
+  <link rel="stylesheet" href="/dashboard.css">
+  <script src="/dashboard.js" defer></script>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div>
+        <p class="workspace">MiniBaZuUWA</p>
+        <h1>CX9020 I/O status</h1>
+      </div>
+      <div class="connection">
+        <span id="connection" class="pill waiting" role="status">Connecting</span>
+        <time id="timestamp"></time>
+      </div>
+    </header>
+
+    <p id="message" class="notice" hidden></p>
+
+    <section class="summary" aria-label="I/O overview">
+      <div><span>Terminals</span><strong id="terminal-count">—</strong></div>
+      <div><span>Operational</span><strong id="operational-count">—</strong></div>
+      <div><span>Live signals</span><strong id="signal-count">—</strong></div>
+    </section>
+
+    <section class="panel" aria-labelledby="inventory-heading">
+      <div class="panel-heading">
+        <h2 id="inventory-heading">EtherCAT terminals</h2>
+        <p id="masters"></p>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th scope="col">Address</th><th scope="col">Terminal</th><th scope="col">Bus state</th><th scope="col">Signals</th></tr></thead>
+          <tbody id="inventory"></tbody>
+        </table>
+      </div>
+      <p id="empty" class="empty">Waiting for the first ADS sample.</p>
+    </section>
+    <noscript><p>Enable JavaScript to display the live I/O status.</p></noscript>
+  </main>
+</body>
+</html>

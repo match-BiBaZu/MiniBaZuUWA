@@ -1,5 +1,6 @@
 """Exercise the C++ CLI against a loopback AMS/TCP server."""
 
+import json
 import socketserver
 import struct
 import subprocess
@@ -146,6 +147,8 @@ def test_cli(executable, server):
 
     assert "ADS state: 5" in run("state")
     assert "1001 EL1014 vendor=0x2" in run("inventory")
+    terminal, = json.loads(run("inventory", "--json"))[0]["terminals"]
+    assert (terminal["address"], terminal["model"], terminal["state"], terminal["link"]) == (1001, "EL1014", 2, 0)
     assert run("read", "bool", "MAIN.In") == "true\n"
     assert run("read-many", "bool", "MAIN.In", "i16", "@0xF020:2") == "MAIN.In\ttrue\n@0xF020:2\t-3210\n"
     assert server.sum_reads == 1

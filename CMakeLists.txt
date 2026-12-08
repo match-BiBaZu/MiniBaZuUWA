@@ -36,4 +36,7 @@ if(BUILD_TESTING)
         COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/integration.py
                 $<TARGET_FILE:minibazu-ads>)
     set_tests_properties(ads_integration PROPERTIES TIMEOUT 35)
+    add_test(NAME dashboard_http
+        COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/dashboard_test.py)
+    set_tests_properties(dashboard_http PROPERTIES TIMEOUT 20)
 endif()
