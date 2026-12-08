@@ -1,0 +1,71 @@
+# MiniBaZuUWA ADS
+
+Die C++20-Bibliothek `MiniBaZuUWA::ads` und das Kommandozeilenprogramm `minibazu-ads` verbinden einen Linux-Rechner mit dem TwinCAT-ADS-Router. Der Treiber liest das EtherCAT-Inventar und kann auf typisierte Eingänge und Ausgänge einer TwinCAT-E/A-Task oder SPS-Runtime zugreifen. Wiederholte Bibliotheksaufrufe nutzen eine bestehende ADS-Verbindung. `read_many()` fasst die Signalwerte in einem ADS-Sammelaufruf zusammen, nachdem die Symbol-Handles aufgelöst sind.
+
+## Bauen und testen
+
+Benötigt werden CMake ab 3.24, ein C++20-Compiler und Git. Die Tests verwenden Python 3. CMake lädt einen festgelegten Stand der offiziellen [Beckhoff AdsLib](https://github.com/Beckhoff/ADS). Für einen Offline-Build kann `-DFETCHCONTENT_SOURCE_DIR_BECKHOFF_ADS=/pfad/zum/ADS-checkout` angegeben werden. Mit `-DBUILD_TESTING=OFF` lässt sich der Treiber ohne Python bauen.
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+```
+
+Der Test startet eine simulierte AMS/TCP-Gegenstelle auf `127.0.0.42:48898`. Er prüft Inventar, symbolischen und direkten Zugriff, Sammelabfragen, Fehler und Schreibzugriffe mit Rücklesen.
+
+## CX9020 vom ROSmini aus abfragen
+
+```bash
+target=(--host 10.77.18.2 --local-net-id 10.77.18.1.1.1 --net-id 5.75.145.248.1.1)
+build/minibazu-ads "${target[@]}" inventory
+build/minibazu-ads "${target[@]}" --port 300 state
+```
+
+`inventory` liest die projektierten Teilnehmer und ihren Link- und EtherCAT-Zustand am I/O Server und EtherCAT-Master. Die Ausgabe enthält die EtherCAT-Adresse, Produktcode und Revision. Beckhoff dokumentiert die [ADS-Identitäts- und Zustandsabfragen am EtherCAT-Master](https://infosys.beckhoff.com/content/1033/tcsystemmanager/1089026187.html).
+
+### Direkt gemessene EL3164-Rohwerte
+
+Die EL3164 an Adresse `1005` liefert ihre vier Analogwerte per CoE. Für diesen Zugriff wird die AMS Net ID des EtherCAT-Masters verwendet. Das Byte `0x11` im IndexOffset bezeichnet den Subindex des Werts. Die folgende lesende Abfrage funktionierte am CX9020 in der vorhandenen Konfiguration. [Beckhoff-Objektbeschreibung für die Analogwerte](https://infosys.beckhoff.com/content/1033/el31xx/12078195979.html)
+
+```bash
+for offset in 0x60000011 0x60100011 0x60200011 0x60300011; do
+  build/minibazu-ads --host 10.77.18.2 --local-net-id 10.77.18.1.1.1 \
+    --net-id 5.75.145.248.2.1 --port 1005 read i16 "@0xF302:$offset"
+done
+```
+
+## Prozesswerte in TwinCAT bereitstellen
+
+Die Klemmenkanäle werden in TwinCAT mit einer vorhandenen SPS oder einer E/A-Task mit Prozessabbild verknüpft. Für symbolische Adressen müssen die Task oder SPS Symbole bereitstellen. Für direkte Adressen übernimmt der Client den Port, `IGrp` und `IOffs` aus **ADS Info** der verknüpften Variable. Der Port ist derjenige des Prozessabbilds. Beispiele sind `301` für eine separate E/A-Task und `851` für die erste TwinCAT-3-SPS. [Beckhoff-Beispiel für eine E/A-Task mit Prozessabbild](https://download.beckhoff.com/download/document/automation/twincat3/TF6720_TC3_IoT_Data_Agent_EN.pdf#page=60)
+
+Die folgenden Symbolnamen sind Beispiele für eine SPS-Variablenliste. Nach dem Verknüpfen werden die Namen und der Port aus dem konkreten TwinCAT-Projekt eingesetzt.
+
+```bash
+build/minibazu-ads "${target[@]}" --port 851 read bool GVL_IO.DigitalIn1
+build/minibazu-ads "${target[@]}" --port 851 read-many bool GVL_IO.DigitalIn1 i16 GVL_IO.AnalogIn1
+build/minibazu-ads "${target[@]}" --port 851 write bool GVL_IO.DigitalOut1 true
+```
+
+Die CLI unterstützt `bool`, `i8`, `u8`, `i16`, `u16`, `i32`, `u32`, `f32` und `f64`. Die EL1014 und EL2004 verwenden typischerweise `bool`. Für die EL3164 und EL4102 liefert der Treiber den Rohwert der verknüpften Variable. Die Umrechnung in Volt richtet sich nach der konfigurierten Darstellung der Klemme. Die Werte für die EL7062 richten sich nach dem projektierten PDO oder der SPS-Schnittstelle. Die SPS bzw. E/A-Task behält die Verantwortung für zyklische Ausgänge und Antriebssteuerung.
+
+Der Schreibbefehl setzt den Wert im adressierten ADS-Dienst. Ein erfolgreiches ADS-Acknowledgement bestätigt die Annahme des Befehls. Die physische Wirkung hängt von der Projektverknüpfung, dem EtherCAT-Zustand und der Logik der SPS ab. Wähle für ein Signal einen eindeutigen Schreiber, damit ein zweiter zyklischer Schreiber den Wert nicht überschreibt. [EtherCAT-Buszustände](https://infosys.beckhoff.com/content/1033/el2535/1036980875.html)
+
+## Als Bibliothek verwenden
+
+Bindet ein CMake-Projekt diesen Checkout per `add_subdirectory()` ein, kann es gegen `MiniBaZuUWA::ads` linken.
+
+```cpp
+#include <minibazuuwa/ads.hpp>
+
+namespace ads = minibazuuwa::ads;
+
+ads::Client io({"10.77.18.2", "10.77.18.1.1.1", "5.75.145.248.1.1", 851});
+const ads::Signal input{std::string{"GVL_IO.DigitalIn1"}, ads::Type::boolean};
+const ads::Signal output{std::string{"GVL_IO.DigitalOut1"}, ads::Type::boolean, ads::Direction::output};
+
+const bool value = std::get<bool>(io.read(input));
+io.write(output, ads::Value{value});
+```
+
+`Signal` akzeptiert alternativ `Address{group, offset}`. Ein `Client` bündelt Aufrufe pro Zielport. AdsLib verwendet pro Prozess eine lokale AMS Net ID. Der Client hält aufgelöste Symbol-Handles, prüft deren TwinCAT-Typ und verwirft sie bei einem ADS-Symbolversionsfehler. Nach einer abgebrochenen Verbindung sollte der Aufrufer einen neuen `Client` öffnen. Ein Schreibfehler wird an den Aufrufer gemeldet. Prüfe bei einem Timeout das Ziel, bevor du einen Schreibbefehl erneut sendest. [Beckhoff ADS-Fehlercodes](https://infosys.beckhoff.com/content/1031/tcadsnetref/374277003.html)
