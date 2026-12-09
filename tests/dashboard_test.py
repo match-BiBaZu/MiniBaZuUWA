@@ -32,6 +32,8 @@ class Source(AdsSource):
             if command[2] == "@0xF302:0x60100011":
                 raise RuntimeError("Unreadable channel")
             return "0"
+        if command == ("read-many", "bool", "GVL_STEPPER.bBothRunning"):
+            raise RuntimeError("Stepper symbol not available in this runtime")
         assert command == ("read-many", "bool", "GVL_IO.Output") and port == 301
         return "GVL_IO.Output\tfalse"
 
@@ -86,7 +88,8 @@ class DashboardTest(unittest.TestCase):
                 self.assertIn(b"Valve commands", response.read())
             with urlopen(url + "/plant/signals.json", timeout=2) as response:
                 config = json.load(response)
-            self.assertIsNone(config["motionSymbol"])
+            self.assertEqual(config["motionSymbol"], "GVL_STEPPER.bBothRunning")
+            self.assertEqual(config["motionStoppedSymbol"], "GVL_STEPPER.bBothStopped")
             self.assertTrue(all(sensor["symbol"] is None for sensor in config["sensors"].values()))
             with self.assertRaises(HTTPError) as exception:
                 urlopen(Request(url + "/overview", data=b"{}", method="POST"), timeout=2)
@@ -107,13 +110,26 @@ port = 301
 type = "bool"
 location = "GVL_IO.Output"
 ''', encoding="utf-8")
-            snapshot = Source("unused", path).sample()
+            plc_path = Path(temp) / "plc.toml"
+            plc_path.write_text('''[plc]
+port = 301
+outputs = [{symbol = "GVL_IO.Output", name = "Test output", type = "bool"}]
+optional_inputs = [{symbol = "GVL_STEPPER.bBothRunning", name = "Both running", type = "bool"}]
+''', encoding="utf-8")
+            source = Source("unused", path, plc_path)
+            snapshot = source.sample()
         analog, output, digital = snapshot["masters"][0]["terminals"]
         self.assertEqual(snapshot["state"], "online")
         self.assertEqual([point["value"] for point in analog["signals"]], [0, None, 0, 0])
         self.assertEqual(analog["signals"][1]["error"], "Unreadable channel")
         self.assertEqual([point["value"] for point in output["signals"]], [-12, -12])
         self.assertIs(digital["signals"][0]["value"], False)
+        normal, optional = snapshot["plc_signals"]
+        self.assertIs(normal["value"], False)
+        self.assertIsNone(normal["error"])
+        self.assertIsNone(optional["value"])
+        self.assertIn("Stepper symbol", optional["error"])
+        self.assertEqual(set(source.outputs), {"GVL_IO.Output"})
 
     def test_browser_relay_and_service_state(self):
         source = FixedSource({"state": "online", "sampled_at": "2026-12-08T01:01:01+00:00", "masters": []})

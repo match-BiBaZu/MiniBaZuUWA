@@ -12,7 +12,7 @@
 | EtherCAT | Master `5.75.145.248.2.1`, sieben Klemmen in `Operational` |
 | Live per ADS gelesen | 26 Anwendungssymbole im `Run`. `MAIN.EtherCATSlaveCount = 7` und `MAIN.WcState = FALSE`. |
 | Schreiben | Der Integrationstest schreibt `BOOL` und `INT` im ADS-Simulator und liest beide zurück. Ein Schreibtest am CX9020 steht aus. |
-| Windows-Arbeit | Die Zuordnung der bestehenden 26 SPS-Symbole wurde mit der Projektdatei abgeglichen. ROSmini hat alle 26 unabhängig per ADS gelesen. Die gemeinsame Schrittmotorsteuerung steht noch aus. |
+| Windows-Arbeit | Die 26 bestehenden SPS-Symbole sind mit der Projektdatei abgeglichen. Die gemeinsame DMC-Steuerung ist gebaut und am CX9020 geladen. Die Achsfreigabe und der Fahrtest stehen aus. |
 | Dashboard | Zeigt Bus- und Linkstatus, vier EL3164-ADC-Rohwerte, zwei EL4102-DAC-Rohwerte und alle 26 SPS-Variablen. Bei kurzen Aussetzern bleiben die letzten Werte mit Zeitstempel sichtbar. Der Kamera-Laptop nutzt bevorzugt den kabelgebundenen SSH-Tunnel mit Rückfall auf die reguläre ROSmini-Quelle. [Dashboard per LAN](http://169.254.171.85:8767/) |
 | Lokale Bedienansicht | `http://127.0.0.1:8768/` auf ROSmini und Kamera-Laptop. Sechs Nozzle-Befehle und der Regler-Sollwert lassen sich als Einzelwerte schreiben und zurücklesen. **Toggle** liest und invertiert den SPS-Wert eines digitalen Ausgangs. Schreiben, Toggle in beide Richtungen und Rücklesen sind im Simulator geprüft. |
 
@@ -37,7 +37,7 @@ Die zweikanalige EL7062 auf EtherCAT-Adresse `1001` war in `Operational`. Die di
 | 1 | `GVL_IO.udiStepper1Position` (`UDINT`), `GVL_IO.uiStepper1Statusword` (`UINT`), `GVL_IO.diStepper1FollowingError` (`DINT`) | `6010:01` Statuswort, `6010:03` Betriebsart | Position roh `0`, Statuswort `0x0060`, Schleppfehler roh `0`, Betriebsart `8` |
 | 2 | `GVL_IO.udiStepper2Position` (`UDINT`), `GVL_IO.uiStepper2Statusword` (`UINT`), `GVL_IO.diStepper2FollowingError` (`DINT`) | `6110:01` Statuswort, `6110:03` Betriebsart | Position roh `0`, Statuswort `0x0060`, Schleppfehler roh `0`, Betriebsart `8` |
 
-Die SPS-Runtime veröffentlicht aktuell keine Stepper-Befehlssymbole. ADS-Statusabfragen an die dokumentierten NC-Ports `500` und `501` ergaben `0x6` (Ziel-Port nicht gefunden). Gemessen wurde ausschließlich lesend. [Beckhoff-ADS-Ports](https://infosys.beckhoff.com/content/1031/tc3_grundlagen/116159883.html)
+In dieser früheren CSP-Prüfung veröffentlichte die SPS-Runtime noch keine Stepper-Befehlssymbole. ADS-Statusabfragen an die NC-Ports `500` und `501` ergaben `0x6`. Der DMC-Nachtest steht unter der Windows-Rückmeldung. [Beckhoff-ADS-Ports](https://infosys.beckhoff.com/content/1031/tc3_grundlagen/116159883.html)
 
 ## Windows-Auftrag für die gemeinsame Schrittmotorsteuerung
 
@@ -50,9 +50,9 @@ Die beiden EL7062-Kanäle bilden für die Bedienung **einen Antrieb**. Sie erhal
 
 ## Offen auf Windows in TwinCAT
 
-1. **EL7062-Steuerung im Projekt ergänzen.** Die Windows-Rückmeldung bestätigt eine `PlcTask` mit 10 ms und keine NC-Task. Drive Motion Control ist der zu prüfende Pfad ohne NC. Beckhoff nennt für die EL7062 mindestens TwinCAT 3.1 Build `4024.7`. Die auf XAE installierte Bibliothek `Tc3_DriveMotionControl 3.0.16.0` im bestehenden Projekt für `TwinCAT CE7 (ARMV7)` einbinden und die gemeinsame Steuerung vor der Zielaktivierung für diese Plattform bauen. Die DMC-PDO-Zuordnung für beide Kanäle und den Erhalt der vorhandenen Diagnose-Schnittstelle im Projekt prüfen. [Beckhoff-DMC-Anforderungen](https://infosys.beckhoff.com/content/1033/el7062/16495236747.html) · [TwinCAT-DMC-Inbetriebnahme](https://infosys.beckhoff.com/content/1033/el7062/16497196939.html)
+1. **DMC-Antrieb in Betrieb nehmen.** Der Build und die aktive PDO-Zuordnung sind bestätigt. Die physischen Kanalrichtungen und die Motorparameter mit dem Bediener bestätigen. Aktuell meldet die Steuerung `bConfigured = FALSE`. [TwinCAT-DMC-Inbetriebnahme](https://infosys.beckhoff.com/content/1033/el7062/16497196939.html)
 2. **Zuordnung der Lichtschranken abschließen.** Je Lichtschranke einen Signalwechsel beobachten und den physischen Kanal dem vorhandenen `GVL_IO.DI_*`-Symbol zuordnen.
-3. **Steuerungsstand zurückmelden.** Projektstand, Build-Ergebnis, aktive Zuordnung und gemeinsame ADS-Symbole dokumentieren. Aktivierung und Fahrtest mit dem Bediener abstimmen. Im Trace den gleichen Sollwert und die Start-/Stoppbefehle im selben SPS-Zyklus nachweisen.
+3. **Fahrtest zurückmelden.** Beim mit dem Bediener abgestimmten Fahrtest gleichen Sollwert, gemeinsame Start- und Stoppzyklen und den Stillstand beider Kanäle im Trace nachweisen. Bei einem abgewiesenen Start oder Kanalfehler den Halt des anderen Kanals und die neue Startflanke prüfen.
 
 ## Rückmeldung aus Windows
 
@@ -97,10 +97,31 @@ Die EL7062 an Adresse `1001` meldete per CoE Hardware `03`, Firmware `02` und Re
 
 - ROSmini hat die 26 Windows-Einträge am 09.12.2026 mit der ADS-Symboltabelle auf AMS-Port `851` abgeglichen. Namen, Typen und Richtungen stimmen vollständig überein. Alle 26 Werte ließen sich lesen. Die physische PDO-Zuordnung stammt aus der unter Windows geprüften Projektdatei.
 - Das Kamera-Dashboard lieferte um 14:29:26 AWST alle 26 Werte und sieben EtherCAT-Klemmen in `Operational`. Die aktive Dashboard-Konfiguration enthält alle 26 SPS-Signale. [Dashboard per LAN](http://169.254.171.85:8767/)
-- Der lesende ROSmini-Nachtest bestätigte an der EL7062 für beide Kanäle erneut CSP und Statuswort `0x0060`. Die NC-Ports `500/501` sowie die zusätzlich geprüften SPS-Ports `852–854` meldeten `0x6` (Ziel-Port nicht gefunden). Die gemeinsame Befehlsschnittstelle erschien auf Port `851` bisher nicht. [Beckhoff-ADS-Fehlercodes](https://infosys.beckhoff.com/content/1031/tcplclib_tc2_system/374277003.html)
+- Beim früheren CSP-Nachtest meldeten beide Kanäle das Statuswort `0x0060`. Die NC-Ports `500/501` sowie die zusätzlich geprüften SPS-Ports `852–854` meldeten `0x6` (Ziel-Port nicht gefunden). Port `851` zeigte zu diesem Zeitpunkt die bisherigen 26 Symbole. [Beckhoff-ADS-Fehlercodes](https://infosys.beckhoff.com/content/1031/tcplclib_tc2_system/374277003.html)
 
-Neue ADS-Symbole nach Bereitstellung lesend prüfen. Anwendungsvariablen für die Rubrik **PLC signals** gehören in `plc-signals.toml`. `source.toml` enthält Zuordnungen für die Klemmenübersicht. Sobald die gemeinsame Schrittmotor-Schnittstelle bestätigt ist, verwendet die lokale Bedienansicht einen Sollwert sowie gemeinsamen Start und Stopp mit Rückmeldung für beide Kanäle. [Hinweise zur Dashboard-Konfiguration](README.md#ea-status-auf-dem-kamera-laptop)
+### DMC-Build und aktiver Stand, 09.12.2026
+
+Windows meldete einen erfolgreichen Build von `BiBaZuMiniTest2/BiBaZuMiniTest.sln` mit XAE `4024.79` für **Release | TwinCAT CE7 (ARMV7)**. Die 10-ms-`PlcTask` verwendet `Tc3_DriveMotionControl 3.0.16.0` ohne NC. XAE bestätigte zwölf neue und 26 bestehende Verknüpfungen.
+
+| Kanal | SPS-Referenz | DMC-PDO Eingang | DMC-PDO Ausgang |
+| --- | --- | --- | --- |
+| 1 | `GVL_DMC.Axis1` | `0x1A60`, 512 Bit | `0x1660`, 320 Bit |
+| 2 | `GVL_DMC.Axis2` | `0x1AE0`, 512 Bit | `0x16E0`, 320 Bit |
+
+Der ROSmini-Nachtest bestätigte beide Kanäle in DMC (`0x83`) und die EL7062 in `Operational`. CoE meldete auf `1C12` die beiden DMC-Ausgangs-PDOs und auf `1C13` beide DMC-Eingangs-PDOs sowie `0x1A00/01/06` und `0x1A80/81/86` weiter für die bisherigen Diagnosen. `MAIN.WcState = FALSE` und die SPS auf AMS-Port `851` ist in `Run`. [Beckhoff-PDO-Verzeichnis](https://infosys.beckhoff.com/content/1033/el7062/16882969995.html)
+
+| ADS-Symbole unter `GVL_STEPPER` | Typ | Funktion und Live-Befund |
+| --- | --- | --- |
+| `fVelocitySetpoint`, `bRunRequest` | `LREAL`, `BOOL` | Gemeinsamer Sollwert mit Vorzeichen in Motor-U/min und gemeinsamer Start/Stopp. Sollwert `0`, Anforderung `FALSE`. |
+| `fAppliedVelocity`, `fMaxVelocity` | `LREAL` | Übernommener Sollwert `0`, aktuelle Obergrenze `1000 U/min`. |
+| `bConfigured`, `bBothReady`, `bBothRunning`, `bBothStopped` | `BOOL` | Inbetriebnahmestand, gemeinsame Bereitschaft, gemeinsamer Lauf und bestätigter Stillstand. Alle vier `FALSE`. |
+| `bStartRejected`, `bChannel1Error`, `bChannel2Error` | `BOOL` | Startablehnung und Fehler je Kanal. Alle `FALSE`. |
+| `nChannel1ErrorId`, `nChannel2ErrorId` | `UDINT` | Beide Fehlernummern `0`. |
+
+Die Windows-Logik übernimmt den Sollwert beim Start und verwendet für beide Motoren 250 U/min/s zum Beschleunigen und Bremsen. Aus dem Windows-Bericht stammt eine geplante Obergrenze von 1600 U/min. Die tatsächlich gelesenen CoE-Nenndrehzahlen `8011:2E` und `8111:2E` betragen je 1000 U/min. `GVL_DMC.cMotionConfigured` ist `FALSE`. Für den Fahrnachweis stehen `MAIN.bStartBoth`, `MAIN.bHaltBoth` und `GVL_STEPPER.fAppliedVelocity` im Trace zur Verfügung. Die Live-Prüfung war lesend. [Beckhoff zur Nenndrehzahl](https://infosys.beckhoff.com/content/1033/el7062/16576158091.html)
+
+Anwendungsvariablen für die Rubrik **PLC signals** gehören in `plc-signals.toml`. `source.toml` enthält Zuordnungen für die Klemmenübersicht. [Hinweise zur Dashboard-Konfiguration](README.md#ea-status-auf-dem-kamera-laptop)
 
 ### Plant Overview
 
-Die 3D-Übersicht verwendet die sechs bestehenden Nozzle-Befehlssymbole. Für beide Lichtschranken noch das SPS-Symbol samt Logikpegel bei unterbrochenem Strahl ermitteln und `SICK_GTE6_Left` beziehungsweise `SICK_GTE6_Right` zuordnen. Für die Walzenanimation wird eine lesbare gemeinsame Bewegungsrückmeldung (`BOOL`) aus der Antriebssteuerung benötigt. Das tatsächliche ADS-Symbol und seine Semantik bei der Windows-Rückmeldung eintragen. Die Übersicht zeigt fehlende Rückmeldungen an und kann ihre Effekte mit simulierten Daten darstellen. [Plant Overview](http://169.254.171.85:8767/overview)
+Die 3D-Übersicht verwendet die sechs bestehenden Nozzle-Befehlssymbole. Für beide Lichtschranken noch das SPS-Symbol samt Logikpegel bei unterbrochenem Strahl ermitteln und `SICK_GTE6_Left` beziehungsweise `SICK_GTE6_Right` zuordnen. Die Walzenanzeige liest `GVL_STEPPER.bConfigured`, `GVL_STEPPER.bBothRunning` und `GVL_STEPPER.bBothStopped`. Die Animation folgt dem gemeinsamen Laufstatus. Den noch nicht freigegebenen Konfigurationsstand zeigt sie als **Not commissioned** an. [Plant Overview](http://169.254.171.85:8767/overview)

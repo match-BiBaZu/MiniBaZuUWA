@@ -30,3 +30,9 @@ outputs = [
   { symbol = "GVL_IO.bSetNozzleOn6", name = "Nozzle 6 command", type = "bool" },
   { symbol = "GVL_IO.iSetRegulatorPressure", name = "Regulator setpoint (raw INT)", type = "i16" },
 ]
+optional_inputs = [
+  { symbol = "GVL_STEPPER.bConfigured", name = "Stepper commissioned", type = "bool" },
+  { symbol = "GVL_STEPPER.bBothReady", name = "Both steppers ready", type = "bool" },
+  { symbol = "GVL_STEPPER.bBothRunning", name = "Both steppers running", type = "bool" },
+  { symbol = "GVL_STEPPER.bBothStopped", name = "Both steppers stopped", type = "bool" },
+]

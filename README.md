@@ -121,4 +121,4 @@ Zusätzlich zu den Dashboard-Dateien `web/status.js` sowie `web/plant/{index.htm
 
 ### Live-Signale zuordnen
 
-Je Lichtschranke unter dem CAD-Namen in `plant/signals.json` das bestätigte SPS-Symbol und mit `blockedWhen` den SPS-Wert für einen unterbrochenen Strahl angeben. Falls TwinCAT die gemeinsame Bewegungsrückmeldung veröffentlicht, diese als lesbares `bool` in die Eingänge der installierten `plc-signals.toml` aufnehmen und den gleichen Namen als `motionSymbol` setzen. Der Bildschirm kann vor der Zuordnung in **Demo** geprüft werden.
+Je Lichtschranke unter dem CAD-Namen in `plant/signals.json` das bestätigte SPS-Symbol und mit `blockedWhen` den SPS-Wert für einen unterbrochenen Strahl angeben. Die Walzen verwenden `GVL_STEPPER.bBothRunning`. `GVL_STEPPER.bConfigured` meldet den Inbetriebnahmestand und `GVL_STEPPER.bBothStopped` bestätigt den gemeinsamen Stillstand. Die Rückmeldungen sind als lesende `optional_inputs` in `plc-signals.toml` konfiguriert. Ein fehlendes optionales Symbol lässt die übrigen E/A-Werte weiter verfügbar. Die Darstellung kann in **Demo** geprüft werden.

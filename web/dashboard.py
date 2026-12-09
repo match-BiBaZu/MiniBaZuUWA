@@ -90,15 +90,18 @@ def load_plc_signals(path):
         raise ValueError("Invalid PLC ADS port")
     signals = []
     names = set()
-    for direction in ("input", "output"):
+    for key, direction in (("inputs", "input"), ("outputs", "output"), ("optional_inputs", "input")):
         supported = WRITE_TYPES if direction == "output" else SIGNAL_TYPES
-        for item in plc.get(direction + "s", []):
+        for item in plc.get(key, []):
             symbol, label, kind = (item.get(key) for key in ("symbol", "name", "type"))
             if (not isinstance(symbol, str) or not SYMBOL.fullmatch(symbol) or symbol in names
                     or not isinstance(label, str) or not label or kind not in supported):
                 raise ValueError(f"Invalid or duplicate PLC {direction} signal: {symbol!r}")
             names.add(symbol)
-            signals.append({"symbol": symbol, "name": label, "type": kind, "direction": direction})
+            row = {"symbol": symbol, "name": label, "type": kind, "direction": direction}
+            if key == "optional_inputs":
+                row["optional"] = True
+            signals.append(row)
     return port, signals
 
 
@@ -179,13 +182,15 @@ class AdsSource:
 
     def plc_values(self):
         points = []
-        for start in range(0, len(self.plc_signals), 128):
-            batch = self.plc_signals[start:start + 128]
-            try:
-                values = self.batch_values([(row["type"], row["symbol"]) for row in batch], self.plc_port)
-                points.extend({**row, "value": value, "error": None} for row, value in zip(batch, values))
-            except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
-                points.extend({**row, "value": None, "error": brief_error(error)} for row in batch)
+        for optional in (False, True):
+            signals = [row for row in self.plc_signals if row.get("optional", False) == optional]
+            for start in range(0, len(signals), 128):
+                batch = signals[start:start + 128]
+                try:
+                    values = self.batch_values([(row["type"], row["symbol"]) for row in batch], self.plc_port)
+                    points.extend({**row, "value": value, "error": None} for row, value in zip(batch, values))
+                except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
+                    points.extend({**row, "value": None, "error": brief_error(error)} for row in batch)
         return points
 
     def write_output(self, symbol, value=None, *, toggle=False):

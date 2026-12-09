@@ -57,19 +57,44 @@ function booleanState(subject, active, symbol) {
   return {active, symbol, state: active ? "active" : "inactive", label};
 }
 
+function readBoolean(signals, symbol, direction = "input") {
+  const reading = signals.get(symbol);
+  if (reading?.direction === direction && typeof reading.value === "boolean" && !reading.error) {
+    return reading.value;
+  }
+}
+
+function driveState(subject, signals) {
+  const {motionSymbol, motionConfiguredSymbol, motionStoppedSymbol} = config;
+  const pending = {symbol: motionSymbol, state: "unknown", label: "Awaiting motion feedback"};
+  if (motionConfiguredSymbol) {
+    const configured = readBoolean(signals, motionConfiguredSymbol);
+    if (configured === false) {
+      return {symbol: motionConfiguredSymbol, state: "unknown", label: "Not commissioned"};
+    }
+    if (configured === undefined) return pending;
+  }
+  const running = readBoolean(signals, motionSymbol);
+  if (running === true) return booleanState(subject, true, motionSymbol);
+  if (running === false && (!motionStoppedSymbol || readBoolean(signals, motionStoppedSymbol) === true)) {
+    return booleanState(subject, false, motionStoppedSymbol ?? motionSymbol);
+  }
+  return pending;
+}
+
 function subjectState(subject, signals) {
   if (mode === "demo") return booleanState(subject, demoValues.get(subject.id) === true);
+  if (subject.kind === "drive") return driveState(subject, signals);
   const sensor = config.sensors[subject.id];
-  const symbol = subject.symbol ?? (subject.kind === "drive" ? config.motionSymbol : sensor?.symbol);
+  const symbol = subject.symbol ?? sensor?.symbol;
   if (!symbol || (subject.kind === "sensor" && typeof sensor?.blockedWhen !== "boolean")) {
-    return {state: "unknown", label: subject.kind === "drive" ? "Awaiting motion feedback" : "Not mapped"};
+    return {state: "unknown", label: "Not mapped"};
   }
-  const reading = signals.get(symbol);
-  const direction = subject.kind === "valve" ? "output" : "input";
-  if (reading?.direction !== direction || typeof reading?.value !== "boolean" || reading.error) {
+  const value = readBoolean(signals, symbol, subject.kind === "valve" ? "output" : "input");
+  if (value === undefined) {
     return {symbol, state: "unknown", label: "Unavailable"};
   }
-  return booleanState(subject, subject.kind === "sensor" ? reading.value === sensor.blockedWhen : reading.value, symbol);
+  return booleanState(subject, subject.kind === "sensor" ? value === sensor.blockedWhen : value, symbol);
 }
 
 function render() {
@@ -131,7 +156,7 @@ async function loadConfig() {
     const response = await fetch("/plant/signals.json", {cache: "no-store"});
     if (!response.ok) throw new Error("Missing signal configuration");
     const signals = await response.json();
-    config = {sensors: signals.sensors ?? {}, motionSymbol: signals.motionSymbol ?? null};
+    config = {...signals, sensors: signals.sensors ?? {}};
   } catch (error) {
     console.warn("Could not load plant signal configuration", error);
   }
