@@ -5,6 +5,7 @@ import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 const UNIT_Y = new THREE.Vector3(0, 1, 0);
 const vector = coordinates => new THREE.Vector3(...coordinates);
 const airOn = new THREE.Color(0x16dfab);
+const valveId = index => `valve-${index + 1}`;
 
 function tube(start, end, radius, material) {
   const direction = end.clone().sub(start);
@@ -38,6 +39,33 @@ function highlightPneumatic(part, active) {
       surface.emissiveIntensity = active ? .7 : intensity;
     }
   }
+}
+
+function valveHighlights(bank, centers) {
+  if (!bank || centers.length < 2) return [];
+  const axis = centers[1].clone().sub(centers[0]).normalize();
+  const cuts = centers.slice(1).map((center, index) => center.clone().lerp(centers[index], .5));
+  return centers.map((_, index) => {
+    const clippingPlanes = [];
+    if (index > 0) {
+      clippingPlanes.push(new THREE.Plane().setFromNormalAndCoplanarPoint(axis, cuts[index - 1]));
+    }
+    if (index < cuts.length) {
+      clippingPlanes.push(new THREE.Plane().setFromNormalAndCoplanarPoint(axis.clone().negate(), cuts[index]));
+    }
+    const material = new THREE.MeshStandardMaterial({color: airOn, emissive: airOn, emissiveIntensity: .7,
+      clippingPlanes, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1});
+    const section = new THREE.Group();
+    bank.traverse(mesh => {
+      if (!mesh.isMesh) return;
+      const overlay = new THREE.Mesh(mesh.geometry, material);
+      overlay.matrix.copy(mesh.matrixWorld);
+      overlay.matrixAutoUpdate = false;
+      section.add(overlay);
+    });
+    section.visible = false;
+    return section;
+  });
 }
 
 export async function mountScene(viewport, select) {
@@ -108,10 +136,13 @@ export async function mountScene(viewport, select) {
   }
   const nozzleNames = geometry.pneumatics?.nozzles ?? [];
   const nozzles = nozzleNames.map(pneumaticPart);
-  const valveBank = geometry.pneumatics ? pneumaticPart(geometry.pneumatics.valveBank) : null;
+  const valveBank = geometry.pneumatics ? cadNode(geometry.pneumatics.valveBank) : null;
+  const valves = valveHighlights(valveBank, (geometry.pneumatics?.valveCenters ?? []).map(vector));
+  for (const valve of valves) scene.add(valve);
   const pneumaticBounds = new THREE.Box3();
   if (valveBank) {
-    for (const {node} of [...nozzles, valveBank]) pneumaticBounds.expandByObject(node, true);
+    pneumaticBounds.expandByObject(valveBank, true);
+    for (const {node} of nozzles) pneumaticBounds.expandByObject(node, true);
   }
   let nozzleChannels = new Map();
 
@@ -120,6 +151,7 @@ export async function mountScene(viewport, select) {
   scene.add(selection);
 
   const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
+  renderer.localClippingEnabled = true;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.6));
   renderer.domElement.setAttribute("aria-label", "Interactive CAD model of the MiniBaZu conveyor");
   viewport.append(renderer.domElement);
@@ -230,14 +262,12 @@ export async function mountScene(viewport, select) {
         surface.emissiveIntensity = state === "blocked" ? .85 : intensity;
       }
     }
-    nozzleChannels = new Map(nozzleOrder.map((name, index) => [name, `valve-${index + 1}`]));
-    let airRequested = false;
+    nozzleChannels = new Map(nozzleOrder.map((name, index) => [name, valveId(index)]));
     for (const nozzle of nozzles) {
       const active = states.get(nozzleChannels.get(nozzle.name))?.active === true;
       highlightPneumatic(nozzle, active);
-      airRequested ||= active;
     }
-    if (valveBank) highlightPneumatic(valveBank, airRequested);
+    valves.forEach((valve, index) => {valve.visible = states.get(valveId(index))?.active === true;});
     moving = animateMotion && states.get("drive")?.active === true;
     for (const {indicator} of rollers) indicator.visible = moving;
     const focus = sensors.find(sensor => sensor.name === selected)?.node ??

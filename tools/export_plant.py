@@ -66,7 +66,7 @@ def export_model(source, output):
     if has_pneumatics and any(occurrences[name] != 1 for name in pneumatic_names):
         raise ValueError("Each of the six nozzles and the valve bank must occur once")
 
-    sensors, rollers = [], []
+    sensors, rollers, valve_centers = [], [], []
     for index, name in enumerate(names, start=1):
         pose = shapes.GetLocation_s(parts.Value(index)).Transformation()
         if name in SENSORS:
@@ -82,6 +82,10 @@ def export_model(source, output):
             mark = [y_up(gp_Pnt(mark_radius, 0, z).Transformed(pose), .001)
                     for z in (12, 158)]
             rollers.append({"node": name, "axis": axis, "pivot": pivot, "mark": mark})
+        if name == VALVE_BANK:
+            # The six circular outlets are spaced 10 mm apart along native X.
+            centers = [y_up(gp_Pnt(x, 0, 7).Transformed(pose), .001) for x in range(-25, 26, 10)]
+            valve_centers = sorted(centers, key=lambda center: center[1])
 
     mesh = BRepMesh_IncrementalMesh(shapes.GetShape_s(root), .35, False, .28, True)
     if not mesh.IsDone():
@@ -110,7 +114,9 @@ def export_model(source, output):
         raise RuntimeError("GLB did not preserve unique interaction nodes")
     geometry = {"sensors": sensors, "rollers": rollers}
     if has_pneumatics:
-        geometry["pneumatics"] = {"nozzles": NOZZLES, "valveBank": VALVE_BANK}
+        geometry["pneumatics"] = {
+            "nozzles": NOZZLES, "valveBank": VALVE_BANK, "valveCenters": valve_centers,
+        }
     (output / "geometry.json").write_text(
         json.dumps(geometry, indent=2) + "\n", encoding="utf-8")
     print(f"Exported {len(names)} occurrences, {len(scene['meshes'])} meshes, {target.stat().st_size:,} bytes")
