@@ -10,9 +10,22 @@
 | TwinCAT auf dem CX9020 | TwinCAT 3.1, Build-Reihe `4024` |
 | SPS-Runtime | AMS-Port `851`, Zustand `Run` |
 | EtherCAT | Master `5.75.145.248.2.1`, sieben Klemmen in `Operational` |
-| Live per ADS gelesen | `MAIN.EtherCATSlaveCount = 7`, `MAIN.WcState = FALSE` |
-| Windows-Arbeit offen | In der am 09.12. gelesenen SPS-Symboltabelle erscheinen im E/A-Prozessabbild nur die beiden Diagnosesymbole. Die einzelnen Kanäle und ihre Verknüpfungen sind für den ROSmini noch nicht bestätigt. |
+| Live per ADS gelesen | 26 Anwendungssymbole im `Run`. `MAIN.EtherCATSlaveCount = 7` und `MAIN.WcState = FALSE`. |
+| Schreiben | Der Integrationstest schreibt `BOOL` und `INT` im ADS-Simulator und liest beide zurück. Ein Schreibtest am CX9020 steht aus. |
+| Windows-Arbeit offen | Tatsächliche Klemmen- und PDO-Zuordnung für die neuen `GVL_IO`-Symbole ergänzen. |
 | Dashboard | Zeigt Bus- und Linkstatus, vier EL3164-ADC-Rohwerte und zwei EL4102-DAC-Rohwerte. [Dashboard per LAN](http://169.254.171.85:8767/) |
+
+## Vom ROSmini über Port 851 bestätigt
+
+| Richtung | Veröffentlichte Symbole | Typ |
+| --- | --- | --- |
+| Eingang | `GVL_IO.DI_1002_01` bis `_04` und `GVL_IO.DI_1003_01` bis `_04` | `BOOL` |
+| Eingang | `GVL_IO.iReadNozzleFlow`, `iReadNozzlePressure`, `iReadRegulatorFeedback` | `INT` |
+| Eingang | Positions-, Statuswort- und Schleppfehler-Symbole für Stepper 1 und 2 unter `GVL_IO` | `UDINT`, `UINT`, `DINT` |
+| Ausgangswert | `GVL_IO.bSetNozzleOn1` bis `bSetNozzleOn6` | `BOOL` |
+| Ausgangswert | `GVL_IO.iSetRegulatorPressure` | `INT` |
+
+Die Richtung stammt aus den ADS-Prozessabbildern. Die konkrete PDO-Verknüpfung bitte in TwinCAT ergänzen. Für einen ADS-Schreibtest ohne Betätigung der Anlage eignet sich eine ausdrücklich dafür vorgesehene, unverknüpfte SPS-Variable.
 
 ## Offen auf Windows in TwinCAT
 
