@@ -14,7 +14,7 @@ const subjects = [
 const lists = {sensor: $("sensor-list"), drive: $("drive-list"), valve: $("valve-list")};
 const buttonViews = new Map();
 const demoValues = new Map();
-let config = {sensors: {}, motionSymbol: null};
+let config = {sensors: {}};
 let snapshot = {state: "starting", plc_signals: []};
 let mode = "live";
 let selected = subjects[0];
@@ -72,27 +72,37 @@ function readBoolean(signals, symbol, direction = "input") {
   }
 }
 
-function driveState(subject, signals) {
-  const {motionSymbol, motionConfiguredSymbol, motionStoppedSymbol} = config;
-  const pending = {symbol: motionSymbol, state: "unknown", label: "Awaiting motion feedback"};
-  if (motionConfiguredSymbol) {
-    const configured = readBoolean(signals, motionConfiguredSymbol);
-    if (configured === false) {
-      return {symbol: motionConfiguredSymbol, state: "unknown", label: "Not commissioned"};
-    }
-    if (configured === undefined) return pending;
+function driveFaults(signals) {
+  const faults = [];
+  for (const channel of [1, 2]) {
+    const symbol = `GVL_STEPPER.bChannel${channel}Error`;
+    if (readBoolean(signals, symbol) !== true) continue;
+    const code = signals.get(`GVL_STEPPER.nChannel${channel}ErrorId`)?.value;
+    const number = Number.isInteger(code) && code > 0 ? ` (0x${code.toString(16).toUpperCase()})` : "";
+    faults.push({symbol, label: `Motor ${channel} fault${number}`});
   }
-  const running = readBoolean(signals, motionSymbol);
-  if (running === true) return booleanState(subject, true, motionSymbol);
-  if (running === false && (!motionStoppedSymbol || readBoolean(signals, motionStoppedSymbol) === true)) {
-    return booleanState(subject, false, motionStoppedSymbol ?? motionSymbol);
-  }
-  return pending;
+  return faults;
 }
 
-function subjectState(subject, signals) {
+function driveState(signals, faults) {
+  if (faults.length) {
+    return {symbol: faults.map(fault => fault.symbol).join(" · "),
+      state: "fault", label: faults.map(fault => fault.label).join(" · ")};
+  }
+  const configured = "GVL_STEPPER.bConfigured";
+  if (readBoolean(signals, configured) === false) {
+    return {symbol: configured, state: "unknown", label: "Not commissioned"};
+  }
+  const symbol = "GVL_STEPPER.bRunRequest";
+  const requested = readBoolean(signals, symbol);
+  if (requested === undefined) return {symbol, state: "unknown", label: "Run command unavailable"};
+  return {symbol, state: requested ? "active" : "inactive", active: requested,
+    label: requested ? "Run requested" : "Run command off"};
+}
+
+function subjectState(subject, signals, faults) {
   if (mode === "demo") return booleanState(subject, demoValues.get(subject.id) === true);
-  if (subject.kind === "drive") return driveState(subject, signals);
+  if (subject.kind === "drive") return driveState(signals, faults);
   const sensor = config.sensors[subject.id];
   const symbol = subject.symbol ?? sensor?.symbol;
   if (!symbol || (subject.kind === "sensor" && typeof sensor?.blockedWhen !== "boolean")) {
@@ -106,6 +116,11 @@ function subjectState(subject, signals) {
 }
 
 function renderDriveControls(signals) {
+  const applied = signals.get("GVL_STEPPER.fAppliedVelocity");
+  const speedStatus = $("drive-applied");
+  speedStatus.hidden = mode !== "live" || typeof applied?.value !== "number" || Boolean(applied.error);
+  if (!speedStatus.hidden) speedStatus.textContent = `Last applied setpoint ${applied.value} rpm`;
+
   const localControls = snapshot.operator === true && snapshot.stepper_control === true;
   driveControls.hidden = mode !== "live" || !localControls;
   $("drive-controls-link").hidden = mode !== "live" || snapshot.operator !== false;
@@ -115,9 +130,6 @@ function renderDriveControls(signals) {
   const rpm = driveRpm.valueAsNumber;
   $("drive-rpm-value").value = `${rpm} rpm`;
   $("drive-direction").textContent = driveReverse.checked ? "Reverse" : "Forward";
-  const applied = signals.get("GVL_STEPPER.fAppliedVelocity");
-  $("drive-applied").textContent = typeof applied?.value === "number" && !applied.error
-    ? `Last applied setpoint ${applied.value} rpm` : "";
   const ready = readBoolean(signals, "GVL_STEPPER.bBothReady");
   const configured = readBoolean(signals, "GVL_STEPPER.bConfigured");
   const stopped = readBoolean(signals, "GVL_STEPPER.bBothStopped");
@@ -190,10 +202,11 @@ function render() {
   $("plant-message").hidden = !message;
 
   const signals = new Map((snapshot.plc_signals ?? []).map(point => [point.symbol, point]));
+  const faults = driveFaults(signals);
   renderDriveControls(signals);
   const states = new Map();
   for (const subject of subjects) {
-    const state = subjectState(subject, signals);
+    const state = subjectState(subject, signals, faults);
     states.set(subject.id, state);
     const {button, value} = buttonViews.get(subject.id);
     button.dataset.state = state.state;
@@ -238,7 +251,7 @@ async function loadConfig() {
     const response = await fetch("/plant/signals.json", {cache: "no-store"});
     if (!response.ok) throw new Error("Missing signal configuration");
     const signals = await response.json();
-    config = {...signals, sensors: signals.sensors ?? {}};
+    config = {sensors: signals.sensors ?? {}};
   } catch (error) {
     console.warn("Could not load plant signal configuration", error);
   }

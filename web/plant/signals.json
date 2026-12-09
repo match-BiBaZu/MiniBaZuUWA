@@ -2,8 +2,5 @@
   "sensors": {
     "SICK_GTE6_Left": {"symbol": null, "blockedWhen": true},
     "SICK_GTE6_Right": {"symbol": null, "blockedWhen": true}
-  },
-  "motionSymbol": "GVL_STEPPER.bBothRunning",
-  "motionConfiguredSymbol": "GVL_STEPPER.bConfigured",
-  "motionStoppedSymbol": "GVL_STEPPER.bBothStopped"
+  }
 }

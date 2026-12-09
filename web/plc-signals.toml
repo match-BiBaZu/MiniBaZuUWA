@@ -37,4 +37,8 @@ optional_inputs = [
   { symbol = "GVL_STEPPER.bBothStopped", name = "Both steppers stopped", type = "bool" },
   { symbol = "GVL_STEPPER.bRunRequest", name = "Stepper run requested", type = "bool" },
   { symbol = "GVL_STEPPER.fAppliedVelocity", name = "Last applied stepper setpoint (rpm)", type = "f64" },
+  { symbol = "GVL_STEPPER.bChannel1Error", name = "Stepper 1 fault", type = "bool" },
+  { symbol = "GVL_STEPPER.bChannel2Error", name = "Stepper 2 fault", type = "bool" },
+  { symbol = "GVL_STEPPER.nChannel1ErrorId", name = "Stepper 1 fault code", type = "u32" },
+  { symbol = "GVL_STEPPER.nChannel2ErrorId", name = "Stepper 2 fault code", type = "u32" },
 ]

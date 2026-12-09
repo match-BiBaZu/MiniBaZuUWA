@@ -153,6 +153,7 @@
 .component-button[data-state="active"] .component-state,
 .component-button[data-state="clear"] .component-state { color: var(--live); }
 .component-button[data-state="blocked"] .component-state { color: var(--warning); }
+.component-button[data-state="fault"] .component-state { color: var(--fault); }
 .valve-grid .component-button { display: grid; justify-content: stretch; gap: 3px; padding: 7px; }
 .valve-grid .component-state { text-align: left; }
 .valve-icon {

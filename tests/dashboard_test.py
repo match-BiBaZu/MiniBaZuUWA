@@ -165,8 +165,7 @@ class DashboardTest(unittest.TestCase):
                 self.assertIn(b"Valve commands", response.read())
             with urlopen(url + "/plant/signals.json", timeout=2) as response:
                 config = json.load(response)
-            self.assertEqual(config["motionSymbol"], "GVL_STEPPER.bBothRunning")
-            self.assertEqual(config["motionStoppedSymbol"], "GVL_STEPPER.bBothStopped")
+            self.assertEqual(set(config), {"sensors"})
             self.assertTrue(all(sensor["symbol"] is None for sensor in config["sensors"].values()))
             with self.assertRaises(HTTPError) as exception:
                 urlopen(Request(url + "/overview", data=b"{}", method="POST"), timeout=2)
