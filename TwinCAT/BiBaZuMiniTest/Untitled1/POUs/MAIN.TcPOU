@@ -1,0 +1,186 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <POU Name="MAIN" Id="{b9757492-2b46-4ef8-9e61-676fd0389965}" SpecialFunc="None">
+    <Declaration><![CDATA[PROGRAM MAIN
+VAR
+	WcState AT %I* : BOOL := FALSE; 
+	EtherCATSlaveCount AT %I* : UINT;
+    ePairState : E_StepperPairState := E_StepperPairState.Idle;
+    fbPower1 : Tc3_DriveMotionControl.MC_Power;
+    fbPower2 : Tc3_DriveMotionControl.MC_Power;
+    fbMove1 : Tc3_DriveMotionControl.MC_MoveVelocity;
+    fbMove2 : Tc3_DriveMotionControl.MC_MoveVelocity;
+    fbHalt1 : Tc3_DriveMotionControl.MC_Halt;
+    fbHalt2 : Tc3_DriveMotionControl.MC_Halt;
+    fbStartTimeout : Tc2_Standard.TON;
+    fbStopTimeout : Tc2_Standard.TON;
+    tStopDeadline : TIME;
+    bConfigured, bBusValid, bAtRest1, bAtRest2, bReady : BOOL;
+    bRun, bPreviousRun, bSawReleasedRequest, bNewRequest : BOOL;
+    bStartBoth, bHaltBoth, bStartRejected : BOOL;
+    bFault1, bFault2, bTrip1, bTrip2, bDisable1, bDisable2 : BOOL;
+    nErrorId1, nErrorId2 : UDINT;
+    fRequestedRpm, fAppliedRpm, fMaxRpm : LREAL;
+	bResetRequest1, bResetRequest2, bCanReset : BOOL;
+	fbResetEdge1, fbResetEdge2 : Tc2_Standard.R_TRIG;
+	fbReset1, fbReset2 : Tc3_DriveMotionControl.MC_Reset;
+    fbPressurePulse : FB_PressurePulse;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// DMC position units are motor revolutions, with 2^32 counts per revolution.
+GVL_DMC.Axis1.Parameter.EncoderScalingFactor := 1.0 / 4294967296.0;
+GVL_DMC.Axis2.Parameter.EncoderScalingFactor := 1.0 / 4294967296.0;
+GVL_DMC.Axis1.Parameter.ModuloFactor := 1.0;
+GVL_DMC.Axis2.Parameter.ModuloFactor := 1.0;
+GVL_DMC.Axis1.Parameter.MaxVelocity := GVL_DMC.cRatedRpm1 / 60.0;
+GVL_DMC.Axis2.Parameter.MaxVelocity := GVL_DMC.cRatedRpm2 / 60.0;
+GVL_DMC.Axis1.ReadStatus();
+GVL_DMC.Axis2.ReadStatus();
+
+fMaxRpm := MIN(GVL_DMC.cRequestedRpmLimit, MIN(GVL_DMC.cRatedRpm1, GVL_DMC.cRatedRpm2));
+bConfigured := GVL_DMC.cMotionConfigured
+    AND (ABS(GVL_DMC.cDirection1) = 1) AND (ABS(GVL_DMC.cDirection2) = 1)
+    AND (fMaxRpm > 0.0) AND (GVL_DMC.cAccelerationRpmPerSecond > 0.0)
+    AND (GVL_DMC.cDecelerationRpmPerSecond > 0.0);
+bBusValid := (GVL_DMC.Axis1.InfoData.State = 16#0008) AND (GVL_DMC.Axis2.InfoData.State = 16#0008)
+    AND NOT GVL_DMC.Axis1.WcState.WcState AND NOT GVL_DMC.Axis2.WcState.WcState;
+bAtRest1 := bBusValid AND GVL_DMC.Axis1.Status.StandStill AND GVL_DMC.Axis1.Status.NotMoving;
+bAtRest2 := bBusValid AND GVL_DMC.Axis2.Status.StandStill AND GVL_DMC.Axis2.Status.NotMoving;
+bFault1 := GVL_DMC.Axis1.Status.Error OR fbPower1.Error;
+bFault2 := GVL_DMC.Axis2.Status.Error OR fbPower2.Error;
+
+bRun := GVL_STEPPER.bRunRequest;
+bNewRequest := bSawReleasedRequest AND bRun AND NOT bPreviousRun;
+bPreviousRun := bRun;
+IF NOT bRun THEN
+    bSawReleasedRequest := TRUE;
+    bStartRejected := FALSE;
+    IF (ePairState = E_StepperPairState.Idle) AND bAtRest1 AND bAtRest2 THEN
+        bTrip1 := FALSE;
+        bTrip2 := FALSE;
+        IF NOT bFault1 AND NOT bDisable1 THEN
+            nErrorId1 := 0;
+        END_IF
+        IF NOT bFault2 AND NOT bDisable2 THEN
+            nErrorId2 := 0;
+        END_IF
+    END_IF
+END_IF
+
+bReady := bConfigured AND (ePairState = E_StepperPairState.Idle)
+    AND bAtRest1 AND bAtRest2 AND fbPower1.Status AND fbPower2.Status
+    AND NOT (bFault1 OR bFault2 OR bTrip1 OR bTrip2 OR bDisable1 OR bDisable2)
+    AND NOT (fbMove1.Busy OR fbMove2.Busy OR fbHalt1.Busy OR fbHalt2.Busy);
+bStartBoth := FALSE;
+IF bNewRequest THEN
+    fRequestedRpm := GVL_STEPPER.fVelocitySetpoint;
+    IF bReady AND (ABS(fRequestedRpm) > 0.0) AND (ABS(fRequestedRpm) <= fMaxRpm) THEN
+        fAppliedRpm := fRequestedRpm;
+        // Requested braking time in milliseconds, plus time for the drive feedback.
+        tStopDeadline := UDINT_TO_TIME(LREAL_TO_UDINT(MIN(4294967295.0, 2000.0 + 1000.0 * ABS(fAppliedRpm)
+            / MAX(GVL_DMC.cDecelerationRpmPerSecond, 0.000000001))));
+        bStartBoth := TRUE;
+        ePairState := E_StepperPairState.Starting;
+    ELSE
+        bStartRejected := TRUE;
+    END_IF
+END_IF
+
+fbMove1(Axis := GVL_DMC.Axis1, Execute := bStartBoth, Velocity := ABS(fAppliedRpm) / 60.0,
+    Acceleration := GVL_DMC.cAccelerationRpmPerSecond / 60.0,
+    Deceleration := GVL_DMC.cDecelerationRpmPerSecond / 60.0,
+    Direction := SEL((fAppliedRpm * SINT_TO_LREAL(GVL_DMC.cDirection1)) < 0.0,
+                     Tc3_DriveMotionControl.MC_Direction.MC_Positive_Direction,
+                     Tc3_DriveMotionControl.MC_Direction.MC_Negative_Direction));
+fbMove2(Axis := GVL_DMC.Axis2, Execute := bStartBoth, Velocity := ABS(fAppliedRpm) / 60.0,
+    Acceleration := GVL_DMC.cAccelerationRpmPerSecond / 60.0,
+    Deceleration := GVL_DMC.cDecelerationRpmPerSecond / 60.0,
+    Direction := SEL((fAppliedRpm * SINT_TO_LREAL(GVL_DMC.cDirection2)) < 0.0,
+                     Tc3_DriveMotionControl.MC_Direction.MC_Positive_Direction,
+                     Tc3_DriveMotionControl.MC_Direction.MC_Negative_Direction));
+
+// Check both results before issuing either halt, including a rejection in the start cycle.
+fbStartTimeout(IN := ePairState = E_StepperPairState.Starting, PT := T#1S);
+bHaltBoth := FALSE;
+IF (ePairState = E_StepperPairState.Starting) OR (ePairState = E_StepperPairState.Running) THEN
+    bTrip1 := bFault1 OR NOT bBusValid OR NOT fbPower1.Status OR fbMove1.Error OR fbMove1.CommandAborted
+        OR ((fbStartTimeout.Q OR (ePairState = E_StepperPairState.Running)) AND NOT GVL_DMC.Axis1.Status.ContinuousMotion);
+    bTrip2 := bFault2 OR NOT bBusValid OR NOT fbPower2.Status OR fbMove2.Error OR fbMove2.CommandAborted
+        OR ((fbStartTimeout.Q OR (ePairState = E_StepperPairState.Running)) AND NOT GVL_DMC.Axis2.Status.ContinuousMotion);
+    IF NOT bRun OR bTrip1 OR bTrip2 THEN
+        bStartRejected := (ePairState = E_StepperPairState.Starting) AND (bTrip1 OR bTrip2);
+        bHaltBoth := TRUE;
+        ePairState := E_StepperPairState.Stopping;
+    ELSIF GVL_DMC.Axis1.Status.ContinuousMotion AND GVL_DMC.Axis2.Status.ContinuousMotion THEN
+        ePairState := E_StepperPairState.Running;
+    END_IF
+END_IF
+
+fbHalt1(Axis := GVL_DMC.Axis1, Execute := bHaltBoth, Deceleration := GVL_DMC.cDecelerationRpmPerSecond / 60.0);
+fbHalt2(Axis := GVL_DMC.Axis2, Execute := bHaltBoth, Deceleration := GVL_DMC.cDecelerationRpmPerSecond / 60.0);
+fbStopTimeout(IN := ePairState = E_StepperPairState.Stopping, PT := tStopDeadline);
+IF ePairState = E_StepperPairState.Stopping THEN
+    // A failed halt inhibits that channel. The other channel keeps its normal braking ramp.
+    bDisable1 := bDisable1 OR NOT bBusValid OR fbHalt1.Error OR fbHalt1.CommandAborted OR (fbStopTimeout.Q AND NOT bAtRest1);
+    bDisable2 := bDisable2 OR NOT bBusValid OR fbHalt2.Error OR fbHalt2.CommandAborted OR (fbStopTimeout.Q AND NOT bAtRest2);
+    IF NOT bHaltBoth AND bAtRest1 AND bAtRest2 AND NOT fbHalt1.Busy AND NOT fbHalt2.Busy THEN
+        ePairState := E_StepperPairState.Idle;
+    END_IF
+END_IF
+
+fbPower1(Axis := GVL_DMC.Axis1, Enable := bConfigured AND bBusValid AND NOT bDisable1);
+fbPower2(Axis := GVL_DMC.Axis2, Enable := bConfigured AND bBusValid AND NOT bDisable2);
+
+bCanReset := bBusValid
+    AND NOT bConfigured
+    AND NOT GVL_STEPPER.bRunRequest
+    AND NOT fbPower1.Status
+    AND NOT fbPower2.Status;
+
+fbResetEdge1(CLK := bResetRequest1);
+fbResetEdge2(CLK := bResetRequest2);
+
+fbReset1(Axis := GVL_DMC.Axis1, Execute := fbResetEdge1.Q AND bCanReset);
+fbReset2(Axis := GVL_DMC.Axis2, Execute := fbResetEdge2.Q AND bCanReset);
+
+IF GVL_DMC.Axis1.Status.Error THEN
+    nErrorId1 := GVL_DMC.Axis1.Status.ErrorId;
+ELSIF fbPower1.Error THEN
+    nErrorId1 := fbPower1.ErrorID;
+ELSIF fbHalt1.Error THEN
+    nErrorId1 := fbHalt1.ErrorID;
+ELSIF fbMove1.Error THEN
+    nErrorId1 := fbMove1.ErrorID;
+END_IF
+IF GVL_DMC.Axis2.Status.Error THEN
+    nErrorId2 := GVL_DMC.Axis2.Status.ErrorId;
+ELSIF fbPower2.Error THEN
+    nErrorId2 := fbPower2.ErrorID;
+ELSIF fbHalt2.Error THEN
+    nErrorId2 := fbHalt2.ErrorID;
+ELSIF fbMove2.Error THEN
+    nErrorId2 := fbMove2.ErrorID;
+END_IF
+
+GVL_STEPPER.bConfigured := bConfigured;
+GVL_STEPPER.bBothReady := bReady AND NOT bStartBoth;
+GVL_STEPPER.bBothRunning := ePairState = E_StepperPairState.Running;
+GVL_STEPPER.bBothStopped := (ePairState = E_StepperPairState.Idle) AND bAtRest1 AND bAtRest2;
+GVL_STEPPER.bStartRejected := bStartRejected;
+GVL_STEPPER.bChannel1Error := bFault1 OR bTrip1 OR bDisable1;
+GVL_STEPPER.bChannel2Error := bFault2 OR bTrip2 OR bDisable2;
+GVL_STEPPER.nChannel1ErrorId := nErrorId1;
+GVL_STEPPER.nChannel2ErrorId := nErrorId2;
+GVL_STEPPER.fAppliedVelocity := fAppliedRpm;
+GVL_STEPPER.fMaxVelocity := fMaxRpm;
+
+fbPressurePulse();
+]]></ST>
+    </Implementation>
+    <LineIds Name="MAIN">
+      <LineId Id="393" Count="147" />
+      <LineId Id="137" Count="0" />
+    </LineIds>
+  </POU>
+</TcPlcObject>

@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.79">
+  <POU Name="FB_PressurePulse" Id="{d97a2409-0552-4b4a-b2b9-9ed44baa3715}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_PressurePulse
+VAR CONSTANT
+    cIdle : UINT := 0;
+    cArmed : UINT := 1;
+    cDelay : UINT := 2;
+    cPulse : UINT := 3;
+
+    // Approved preset bounds. Physical timing remains quantized by the task period.
+    cMinDurationMs : UDINT := 2;
+    cMaxDurationMs : UDINT := 1000;
+    cMaxDelayMs : UDINT := 1000;
+END_VAR
+VAR
+    bInitialized : BOOL;
+    bLimitsAvailable : BOOL;
+    uiState : UINT;
+    uiStateBefore : UINT;
+    uiResult : UINT;
+    udiLastHandled : UDINT;
+    udiCompletedCount : UDINT;
+    udiRequest : UDINT;
+    udiRequestDistance : UDINT;
+    usiRequestCommand : USINT;
+    udiRequestedDurationMs : UDINT;
+    udiRequestedDelayMs : UDINT;
+    usiRequestedValveMask : USINT;
+    usiRequestedInput : USINT;
+    bRequestedFallingEdge : BOOL;
+
+    udiAppliedDurationMs : UDINT;
+    udiAppliedDelayMs : UDINT;
+    usiAppliedValveMask : USINT;
+    usiAppliedInput : USINT;
+    bAppliedFallingEdge : BOOL;
+    bLastInput : BOOL;
+
+    usiCommandedMask : USINT;
+    usiManualMask : USINT;
+    bSample : BOOL;
+    bTrigger : BOOL;
+    bOpenPulse : BOOL;
+    bUseFirstPulseTimer : BOOL;
+    bClearManual : BOOL;
+    bNewRequest : BOOL;
+    fbDelay : Tc2_Standard.TON;
+    fbPulseFirst : Tc2_Standard.TON;
+    fbPulseSecond : Tc2_Standard.TON;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[bLimitsAvailable := (cMinDurationMs > 0) AND (cMaxDurationMs >= cMinDurationMs);
+uiStateBefore := uiState;
+bTrigger := FALSE;
+bOpenPulse := FALSE;
+bClearManual := NOT bInitialized;
+
+IF NOT bInitialized THEN
+    // Startup discards any request staged before the first task iteration.
+    GVL_PULSE.usiCommand := 0;
+    GVL_PULSE.udiRequestId := 0;
+    GVL_PULSE.udiAckId := 0;
+    bInitialized := TRUE;
+END_IF
+
+usiManualMask := SEL(GVL_IO.bSetNozzleOn1, USINT#0, USINT#1)
+    OR SEL(GVL_IO.bSetNozzleOn2, USINT#0, USINT#2)
+    OR SEL(GVL_IO.bSetNozzleOn3, USINT#0, USINT#4)
+    OR SEL(GVL_IO.bSetNozzleOn4, USINT#0, USINT#8)
+    OR SEL(GVL_IO.bSetNozzleOn5, USINT#0, USINT#16)
+    OR SEL(GVL_IO.bSetNozzleOn6, USINT#0, USINT#32);
+
+// Cache one process-image sample. Only the applied preset selects the input.
+CASE usiAppliedInput OF
+    1: bSample := GVL_IO.DI_1002_01;
+    2: bSample := GVL_IO.DI_1002_02;
+    3: bSample := GVL_IO.DI_1002_03;
+    4: bSample := GVL_IO.DI_1002_04;
+    5: bSample := GVL_IO.DI_1003_01;
+    6: bSample := GVL_IO.DI_1003_02;
+    7: bSample := GVL_IO.DI_1003_03;
+    8: bSample := GVL_IO.DI_1003_04;
+ELSE
+    bSample := FALSE;
+END_CASE
+
+udiRequest := GVL_PULSE.udiRequestId;
+IF udiRequest >= udiLastHandled THEN
+    udiRequestDistance := udiRequest - udiLastHandled;
+ELSE
+    udiRequestDistance := (UDINT#4294967295 - udiLastHandled) + udiRequest + 1;
+END_IF
+// Forward serial numbers are fresh across wraparound. Zero is never a command.
+bNewRequest := (udiRequest <> 0) AND (udiRequestDistance <> 0)
+    AND ((udiLastHandled = 0) OR (udiRequestDistance < UDINT#2147483648));
+
+// Handle Cancel before evaluating an input edge or changing a timer state.
+IF bNewRequest THEN
+    usiRequestCommand := GVL_PULSE.usiCommand;
+    uiResult := 0;
+    CASE usiRequestCommand OF
+        1: // Configure
+            udiRequestedDurationMs := GVL_PULSE.udiDurationMs;
+            udiRequestedDelayMs := GVL_PULSE.udiDelayMs;
+            usiRequestedValveMask := GVL_PULSE.usiValveMask;
+            usiRequestedInput := GVL_PULSE.usiInput;
+            bRequestedFallingEdge := GVL_PULSE.bFallingEdge;
+            IF uiState <> cIdle THEN
+                uiResult := 2;
+            ELSIF NOT bLimitsAvailable
+                OR (udiRequestedDurationMs < cMinDurationMs)
+                OR (udiRequestedDurationMs > cMaxDurationMs)
+                OR (udiRequestedDelayMs > cMaxDelayMs)
+                OR (usiRequestedValveMask = 0) OR (usiRequestedValveMask > 63)
+                OR (usiRequestedInput > 8)
+                OR ((usiRequestedInput = 0) AND bRequestedFallingEdge) THEN
+                uiResult := 1;
+            ELSE
+                udiAppliedDurationMs := udiRequestedDurationMs;
+                udiAppliedDelayMs := udiRequestedDelayMs;
+                usiAppliedValveMask := usiRequestedValveMask;
+                usiAppliedInput := usiRequestedInput;
+                bAppliedFallingEdge := bRequestedFallingEdge;
+            END_IF
+        2, 3: // Fire or Arm
+            IF uiState <> cIdle THEN
+                uiResult := 2;
+            ELSIF (usiManualMask <> 0) OR (usiCommandedMask <> 0) THEN
+                uiResult := 4;
+            ELSIF NOT bLimitsAvailable OR (usiAppliedValveMask = 0)
+                OR (udiAppliedDurationMs < cMinDurationMs)
+                OR ((usiRequestCommand = 2) <> (usiAppliedInput = 0)) THEN
+                uiResult := 3;
+            ELSIF usiRequestCommand = 2 THEN
+                bTrigger := TRUE;
+            ELSE
+                bLastInput := bSample;
+                uiState := cArmed;
+            END_IF
+        4: // Cancel
+            uiState := cIdle;
+            bClearManual := TRUE;
+    ELSE
+        uiResult := 5;
+    END_CASE
+END_IF
+
+IF uiState = cArmed THEN
+    bTrigger := (bSample <> bLastInput) AND (bSample <> bAppliedFallingEdge);
+    bLastInput := bSample;
+END_IF
+
+IF bTrigger THEN
+    IF udiAppliedDelayMs = 0 THEN
+        bOpenPulse := TRUE;
+    ELSE
+        uiState := cDelay;
+    END_IF
+END_IF
+
+fbDelay(IN := uiState = cDelay, PT := UDINT_TO_TIME(udiAppliedDelayMs));
+IF (uiState = cDelay) AND fbDelay.Q THEN
+    bOpenPulse := TRUE;
+END_IF
+IF bOpenPulse THEN
+    bUseFirstPulseTimer := NOT bUseFirstPulseTimer;
+    uiState := cPulse;
+END_IF
+
+// Alternate timers so a new edge on the first rearmed scan uses a reset timer.
+// Each timer is called once per scan, starting as soon as the outputs open.
+fbPulseFirst(IN := (uiState = cPulse) AND bUseFirstPulseTimer, PT := UDINT_TO_TIME(udiAppliedDurationMs));
+fbPulseSecond(IN := (uiState = cPulse) AND NOT bUseFirstPulseTimer, PT := UDINT_TO_TIME(udiAppliedDurationMs));
+IF (uiState = cPulse) AND (fbPulseFirst.Q OR fbPulseSecond.Q) THEN
+    udiCompletedCount := udiCompletedCount + 1;
+    IF usiAppliedInput = 0 THEN
+        uiState := cIdle;
+    ELSE
+        bLastInput := bSample;
+        uiState := cArmed;
+    END_IF
+END_IF
+
+IF bClearManual OR (uiStateBefore <> cIdle) OR (uiState <> cIdle) THEN
+    GVL_IO.bSetNozzleOn1 := FALSE;
+    GVL_IO.bSetNozzleOn2 := FALSE;
+    GVL_IO.bSetNozzleOn3 := FALSE;
+    GVL_IO.bSetNozzleOn4 := FALSE;
+    GVL_IO.bSetNozzleOn5 := FALSE;
+    GVL_IO.bSetNozzleOn6 := FALSE;
+    usiManualMask := 0;
+END_IF
+
+CASE uiState OF
+    cIdle: usiCommandedMask := usiManualMask;
+    cPulse: usiCommandedMask := usiAppliedValveMask;
+ELSE
+    usiCommandedMask := 0;
+END_CASE
+
+GVL_IO.bNozzleOutput1 := (usiCommandedMask AND USINT#1) <> 0;
+GVL_IO.bNozzleOutput2 := (usiCommandedMask AND USINT#2) <> 0;
+GVL_IO.bNozzleOutput3 := (usiCommandedMask AND USINT#4) <> 0;
+GVL_IO.bNozzleOutput4 := (usiCommandedMask AND USINT#8) <> 0;
+GVL_IO.bNozzleOutput5 := (usiCommandedMask AND USINT#16) <> 0;
+GVL_IO.bNozzleOutput6 := (usiCommandedMask AND USINT#32) <> 0;
+
+GVL_PULSE.uiInterfaceVersion := SEL(bLimitsAvailable, UINT#0, UINT#1);
+GVL_PULSE.uiState := uiState;
+GVL_PULSE.usiOutputMask := usiCommandedMask;
+GVL_PULSE.udiCompletedCount := udiCompletedCount;
+GVL_PULSE.udiAppliedDurationMs := udiAppliedDurationMs;
+GVL_PULSE.udiAppliedDelayMs := udiAppliedDelayMs;
+GVL_PULSE.usiAppliedValveMask := usiAppliedValveMask;
+GVL_PULSE.usiAppliedInput := usiAppliedInput;
+GVL_PULSE.bAppliedFallingEdge := bAppliedFallingEdge;
+GVL_PULSE.udiMinDurationMs := cMinDurationMs;
+GVL_PULSE.udiMaxDurationMs := cMaxDurationMs;
+GVL_PULSE.udiMaxDelayMs := cMaxDelayMs;
+IF bNewRequest THEN
+    GVL_PULSE.uiResult := uiResult;
+    udiLastHandled := udiRequest;
+    GVL_PULSE.udiAckId := udiLastHandled;
+END_IF
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>
