@@ -81,6 +81,14 @@ Beide Kanäle verwenden laut CoE `8010:64` und `8110:64` den internen Schrittzä
 | Stopp beider Bausteine | `MAIN.bHaltBoth`, `MAIN.fbHalt1.Execute`, `MAIN.fbHalt2.Execute`, `MAIN.bAtRest1`, `MAIN.bAtRest2` |
 | Gemeinsame Rückmeldung und Fehler | `bBothReady`, `bBothRunning`, `bBothStopped`, `bStartRejected`, `bChannel1Error`, `bChannel2Error`, `nChannel1ErrorId`, `nChannel2ErrorId` unter `GVL_STEPPER` |
 
+### Einmaliger Prüfauftrag für Motor 1
+
+Der Bediener möchte zur Fehlereingrenzung Motor 1 ausnahmsweise allein laufen sehen. Der gemeinsame `GVL_STEPPER.bRunRequest` adressiert beide Achsen. Die am 09.12.2026 geprüfte SPS-Symboltabelle enthält keinen Einzeltestbefehl. Beide Achsen bestätigten bei der lesenden Prüfung Stillstand.
+
+Für diesen Versuch im TwinCAT-Projekt einen getrennten, zeitlich begrenzten Testaufruf für Motor 1 bereitstellen. Die gemeinsame Laufanforderung bleibt währenddessen `FALSE`. Nur Achse 1 erhält den vom Bediener freigegebenen niedrigen Sollwert, Achse 2 bleibt im Halt. Die Testsequenz beendet den Lauf über den Haltbaustein von Achse 1 und meldet beide Stillstandswerte zurück. Projekt und Protokoll sollen den Anschluss an EL7062-Kanal 1 eindeutig benennen. Bei einer ADS-Bedienung den Namen des einmaligen Testbefehls und die Rückmeldungen in der Windows-Übergabe eintragen, damit die Bedienung anschließend von ROSmini möglich ist.
+
+Im Prüfnachweis Kanal 1 und Kanal 2 getrennt erfassen. Kanal 1 soll sich sichtbar drehen, während Kanal 2 im Stillstand bleibt. Die EL7062 nutzt auf beiden Kanälen interne Schrittzähler. Für den mechanischen Nachweis zählt die Beobachtung am jeweiligen Motor.
+
 ## Rückmeldung aus Windows
 
 ### Prüfung am 09.12.2026 unter Windows
