@@ -34,27 +34,50 @@
     <p class="notice" id="plant-message" role="status" hidden></p>
 
     <div class="plant-layout">
-      <section class="plant-stage" aria-label="Conveyor model">
-        <div id="plant-viewport" class="plant-viewport"></div>
-        <header class="stage-header">
-          <div>
-            <h2>MiniBaZu conveyor</h2>
-            <p>V29 · Home</p>
-          </div>
-          <div class="stage-actions">
-            <button class="stage-button" type="button" id="pneumatic-view" hidden>Pneumatics view</button>
-            <button class="stage-button" type="button" id="reset-view" disabled>Reset view</button>
-          </div>
-        </header>
-        <p class="model-status" id="model-status" role="status">Loading 3D model…</p>
-        <footer class="stage-footer" id="stage-help" hidden>
-          <span>Drag to orbit · Scroll or pinch to zoom</span>
-          <div class="beam-legend" aria-label="Beam colors">
-            <span><i class="clear-beam"></i>Clear</span>
-            <span><i class="blocked-beam"></i>Blocked</span>
-          </div>
-        </footer>
-      </section>
+      <div class="plant-main">
+        <div class="mode-switch plant-tabs" role="tablist" aria-label="Plant view">
+          <button type="button" id="model-tab" role="tab" aria-selected="true" aria-controls="model-panel">3D model</button>
+          <button type="button" id="measurements-tab" role="tab" aria-selected="false" aria-controls="measurements-panel" tabindex="-1">Measurements</button>
+        </div>
+        <section class="plant-stage" id="model-panel" role="tabpanel" aria-labelledby="model-tab">
+          <div id="plant-viewport" class="plant-viewport"></div>
+          <header class="stage-header">
+            <div>
+              <h2>MiniBaZu conveyor</h2>
+              <p>V29 · Home</p>
+            </div>
+            <div class="stage-actions">
+              <button class="stage-button" type="button" id="pneumatic-view" hidden>Pneumatics view</button>
+              <button class="stage-button" type="button" id="reset-view" disabled>Reset view</button>
+            </div>
+          </header>
+          <p class="model-status" id="model-status" role="status">Loading 3D model…</p>
+          <footer class="stage-footer" id="stage-help" hidden>
+            <span>Drag to orbit · Scroll or pinch to zoom</span>
+            <div class="beam-legend" aria-label="Beam colors">
+              <span><i class="clear-beam"></i>Clear</span>
+              <span><i class="blocked-beam"></i>Blocked</span>
+            </div>
+          </footer>
+        </section>
+        <section class="plant-card measurements-panel" id="measurements-panel" role="tabpanel" aria-labelledby="measurements-tab" tabindex="0" hidden>
+          <header class="measurements-heading">
+            <h2>Regulator pressure</h2>
+            <span class="pill waiting" id="pressure-status" role="status">Connecting</span>
+          </header>
+          <dl class="pressure-readings">
+            <div>
+              <dt>Actual pressure</dt>
+              <dd><span id="pressure-actual">—</span> <span class="pressure-unit">bar</span></dd>
+            </div>
+            <div>
+              <dt>Setpoint</dt>
+              <dd><span id="pressure-setpoint">—</span> <span class="pressure-unit">bar</span></dd>
+            </div>
+          </dl>
+          <p class="pressure-sample" id="pressure-sample" hidden>Sampled at <time id="pressure-time"></time></p>
+        </section>
+      </div>
 
       <aside class="plant-sidebar" aria-label="Components and signal details">
         <section class="plant-card">

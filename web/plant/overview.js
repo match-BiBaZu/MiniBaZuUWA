@@ -29,6 +29,32 @@ const driveResult = $("drive-result");
 let driveCommand = null;
 let stopQueued = false;
 
+const plantTabs = [$("model-tab"), $("measurements-tab")];
+function activateTab(active) {
+  for (const tab of plantTabs) {
+    const isActive = tab === active;
+    tab.setAttribute("aria-selected", isActive);
+    tab.tabIndex = isActive ? 0 : -1;
+    $(tab.getAttribute("aria-controls")).hidden = !isActive;
+  }
+  render();
+}
+for (const [index, tab] of plantTabs.entries()) {
+  tab.addEventListener("click", () => activateTab(tab));
+  tab.addEventListener("keydown", event => {
+    const target = {
+      ArrowLeft: plantTabs[(index + plantTabs.length - 1) % plantTabs.length],
+      ArrowRight: plantTabs[(index + 1) % plantTabs.length],
+      Home: plantTabs[0],
+      End: plantTabs.at(-1),
+    }[event.key];
+    if (!target) return;
+    event.preventDefault();
+    activateTab(target);
+    target.focus();
+  });
+}
+
 for (const subject of subjects) {
   const button = document.createElement("button");
   button.type = "button";
@@ -191,6 +217,34 @@ driveStop.addEventListener("click", () => {
   }
 });
 
+function pressureInBar(point, direction) {
+  if (point?.direction === direction && !point.error && point.engineering?.unit === "bar"
+      && Number.isFinite(point.engineering.value)) return point.engineering.value;
+  return null;
+}
+
+function renderMeasurements(signals, demo) {
+  const actual = demo ? null : pressureInBar(signals.get("GVL_IO.iReadRegulatorFeedback"), "input");
+  const setpoint = demo ? null : pressureInBar(signals.get("GVL_IO.iSetRegulatorPressure"), "output");
+  $("pressure-actual").textContent = actual?.toFixed(2) ?? "—";
+  $("pressure-setpoint").textContent = setpoint?.toFixed(2) ?? "—";
+
+  const status = $("pressure-status");
+  const online = snapshot.state === "online";
+  const label = demo ? "Demo mode" : actual !== null ? (online ? "Live" : "Last known")
+    : snapshot.state === "starting" ? "Connecting" : "Unavailable";
+  if (status.textContent !== label) status.textContent = label;
+  status.className = `pill ${label === "Live" ? "live" : label === "Unavailable" ? "fault" : "waiting"}`;
+
+  const sampled = $("pressure-time");
+  const hasSample = (actual !== null || setpoint !== null) && Boolean(snapshot.sampled_at);
+  $("pressure-sample").hidden = !hasSample;
+  if (hasSample) {
+    sampled.dateTime = snapshot.sampled_at;
+    sampled.textContent = new Date(snapshot.sampled_at).toLocaleTimeString();
+  }
+}
+
 function render() {
   const demo = mode === "demo";
   $("mode-live").setAttribute("aria-pressed", !demo);
@@ -204,6 +258,7 @@ function render() {
 
   const signals = new Map((snapshot.plc_signals ?? []).map(point => [point.symbol, point]));
   const faults = driveFaults(signals);
+  renderMeasurements(signals, demo);
   renderDriveControls(signals);
   renderPulse(snapshot, demo);
   const states = new Map();
@@ -238,7 +293,8 @@ function render() {
       valve: detail.active ? "Set valve off" : "Set valve on",
     }[selected.kind];
   }
-  view?.show(states, selected.id, demo || snapshot.state === "online", nozzleOrder);
+  const animate = !$("model-panel").hidden && (demo || snapshot.state === "online");
+  view?.show(states, selected.id, animate, nozzleOrder);
 }
 
 $("mode-live").addEventListener("click", () => {

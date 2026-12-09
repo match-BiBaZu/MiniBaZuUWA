@@ -157,6 +157,8 @@ Anwendungsvariablen für die Rubrik **PLC signals** gehören in `plc-signals.tom
 
 ### Plant Overview
 
+Der Reiter **Measurements** zeigt `GVL_IO.iReadRegulatorFeedback` (EL3164 `1005.3`) als Istwert in bar und `GVL_IO.iSetRegulatorPressure` (EL4102 `1004.1`) als Sollwert. Beide Werte kommen aus der bestehenden Statusabfrage auf ADS-Port `851`. Die Ansicht ist lesend.
+
 **Windows-Auftrag für Druckluftimpulse, 09.12.2026.** ROSmini und Kamera-Dashboard sind für eine SPS-seitig getaktete Impulsfunktion mit Software- oder Eingangstrigger, Verzögerung in Millisekunden und Ventilmaske vorbereitet. In TwinCAT `GVL_PULSE` und den zyklischen Baustein implementieren, die gemeinsame Ausgangslogik integrieren und den Zeitablauf prüfen. [Vollständiger Windows-Auftrag mit Typen, I/O-Zuordnung und Abnahme](TWINCAT_DRUCKLUFTIMPULS.md)
 
 **Live-Nachtest um 19:07 AWST.** ADS-Port `851` liefert `GVL_PULSE` Version `1` mit lesbaren Status- und Konfigurationssymbolen. Beide Dashboards melden **Idle**, Request und Ack `0`, effektive Ausgangsmaske `0`, Abschlusszähler `0`. Die SPS meldet `1–1000 ms` Dauer und `0–1000 ms` Verzögerung als Parametrierbereich. Der reale Impulsablauf und seine Zeiten stehen separat zur Prüfung an.
