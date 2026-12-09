@@ -44,9 +44,29 @@ class FixedSource:
         return self.snapshot
 
 
+class OperatorSource(AdsSource):
+    def __init__(self):
+        self.ads_lock = threading.RLock()
+        self.plc_port = 851
+        self.outputs = {"GVL_IO.TestBool": {"type": "bool"}, "GVL_IO.TestRaw": {"type": "i16"}}
+        self.values = {"GVL_IO.TestBool": "false", "GVL_IO.TestRaw": "0"}
+        self.writes = []
+
+    def request(self, *command, net_id=None, port=None):
+        assert port == 851
+        operation, kind, symbol, *arguments = command
+        if operation == "write":
+            argument, = arguments
+            self.writes.append((kind, symbol, argument))
+            self.values[symbol] = argument
+            return "Output write acknowledged by ADS"
+        assert operation == "read" and not arguments
+        return self.values[symbol]
+
+
 @contextmanager
-def serve(source, web=False):
-    with make_server("127.0.0.1", 0, source, web) as server:
+def serve(source, web=False, writer=None):
+    with make_server("127.0.0.1", 0, source, web, writer) as server:
         worker = threading.Thread(target=server.serve_forever)
         worker.start()
         try:
@@ -85,7 +105,7 @@ location = "GVL_IO.Output"
             with urlopen(display, timeout=2) as page:
                 self.assertIn(b"CX9020 I/O status", page.read())
             with urlopen(display + "/api/status", timeout=2) as response:
-                self.assertEqual(json.load(response), source.snapshot)
+                self.assertEqual(json.load(response), {**source.snapshot, "operator": False})
             source.snapshot = unavailable("PLC offline")
             with self.assertRaises(HTTPError) as exception:
                 urlopen(display + "/api/status", timeout=2)
@@ -93,8 +113,8 @@ location = "GVL_IO.Output"
                 self.assertEqual(response.code, 503)
                 self.assertEqual(json.load(response)["message"], "PLC offline")
             with self.assertRaises(HTTPError) as exception:
-                urlopen(Request(display + "/api/status", data=b"{}", method="POST"), timeout=2)
-            self.assertEqual(exception.exception.code, 501)
+                urlopen(Request(display + "/api/output", data=b"{}", method="POST"), timeout=2)
+            self.assertEqual(exception.exception.code, 405)
             exception.exception.close()
         with serve(Upstream(origin + "/api/status"), web=True) as display:
             with self.assertRaises(HTTPError) as exception:
@@ -102,6 +122,43 @@ location = "GVL_IO.Output"
             with exception.exception as response:
                 self.assertEqual(response.code, 503)
                 self.assertIn("ROSmini status source unavailable", json.load(response)["message"])
+
+    def test_operator_view_writes_only_configured_symbols_from_its_origin(self):
+        fake = OperatorSource()
+        status = FixedSource({"state": "online", "masters": []})
+        with self.assertRaisesRegex(ValueError, "loopback"):
+            make_server("0.0.0.0", 0, status, True, fake.write_output)
+        with serve(status, web=True, writer=fake.write_output) as operator:
+            with urlopen(operator, timeout=2) as response:
+                self.assertEqual(response.headers["X-Frame-Options"], "DENY")
+            with urlopen(operator + "/api/status", timeout=2) as response:
+                self.assertTrue(json.load(response)["operator"])
+
+            def post(symbol, value, origin=operator, headers=None):
+                return urlopen(Request(operator + "/api/output", method="POST",
+                                       data=json.dumps({"symbol": symbol, "value": value}).encode(),
+                                       headers={"Origin": origin, "Content-Type": "application/json",
+                                                **(headers or {})}), timeout=2)
+
+            for symbol, value, options, code in (
+                ("GVL_IO.TestBool", True, {"origin": "http://example.invalid"}, 403),
+                ("GVL_IO.TestBool", True, {"headers": {"Host": "example.invalid"}}, 403),
+                ("GVL_IO.TestBool", True, {"headers": {"Content-Type": "text/plain"}}, 415),
+                ("GVL_IO.UnlistedInput", True, {}, 404),
+                ("GVL_IO.TestBool", 1, {}, 400),
+                ("GVL_IO.TestRaw", 32768, {}, 400),
+            ):
+                with self.assertRaises(HTTPError) as error:
+                    post(symbol, value, **options)
+                self.assertEqual(error.exception.code, code)
+                error.exception.close()
+            self.assertFalse(fake.writes)
+            with post("GVL_IO.TestBool", True) as response:
+                self.assertEqual(json.load(response), {"readback": True, "readback_error": None})
+            with post("GVL_IO.TestRaw", -17) as response:
+                self.assertEqual(json.load(response), {"readback": -17, "readback_error": None})
+            self.assertEqual(fake.writes, [("bool", "GVL_IO.TestBool", "true"),
+                                          ("i16", "GVL_IO.TestRaw", "-17")])
 
 
 if __name__ == "__main__":

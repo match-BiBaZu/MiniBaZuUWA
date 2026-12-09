@@ -1,0 +1,12 @@
+[Unit]
+Description=MiniBaZuUWA loopback controls on the camera laptop
+After=network-online.target minibazuuwa-status-source.service
+Wants=minibazuuwa-status-source.service
+
+[Service]
+ExecStart=/usr/bin/ssh -NT -b 169.254.171.84 -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=2 -i %h/.ssh/uwa_laptop_ed25519 -R 127.0.0.1:8768:127.0.0.1:8768 %u@169.254.171.85
+Restart=always
+RestartSec=4
+
+[Install]
+WantedBy=default.target

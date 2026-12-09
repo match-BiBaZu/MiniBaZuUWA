@@ -1,0 +1,32 @@
+[plc]
+port = 851
+inputs = [
+  { symbol = "GVL_IO.DI_1002_01", name = "Digital input 1002.1", type = "bool" },
+  { symbol = "GVL_IO.DI_1002_02", name = "Digital input 1002.2", type = "bool" },
+  { symbol = "GVL_IO.DI_1002_03", name = "Digital input 1002.3", type = "bool" },
+  { symbol = "GVL_IO.DI_1002_04", name = "Digital input 1002.4", type = "bool" },
+  { symbol = "GVL_IO.DI_1003_01", name = "Digital input 1003.1", type = "bool" },
+  { symbol = "GVL_IO.DI_1003_02", name = "Digital input 1003.2", type = "bool" },
+  { symbol = "GVL_IO.DI_1003_03", name = "Digital input 1003.3", type = "bool" },
+  { symbol = "GVL_IO.DI_1003_04", name = "Digital input 1003.4", type = "bool" },
+  { symbol = "GVL_IO.iReadNozzleFlow", name = "Nozzle flow (raw)", type = "i16" },
+  { symbol = "GVL_IO.iReadNozzlePressure", name = "Nozzle pressure (raw)", type = "i16" },
+  { symbol = "GVL_IO.iReadRegulatorFeedback", name = "Regulator feedback (raw)", type = "i16" },
+  { symbol = "GVL_IO.udiStepper1Position", name = "Stepper 1 position (raw)", type = "u32" },
+  { symbol = "GVL_IO.uiStepper1Statusword", name = "Stepper 1 statusword", type = "u16" },
+  { symbol = "GVL_IO.diStepper1FollowingError", name = "Stepper 1 following error (raw)", type = "i32" },
+  { symbol = "GVL_IO.udiStepper2Position", name = "Stepper 2 position (raw)", type = "u32" },
+  { symbol = "GVL_IO.uiStepper2Statusword", name = "Stepper 2 statusword", type = "u16" },
+  { symbol = "GVL_IO.diStepper2FollowingError", name = "Stepper 2 following error (raw)", type = "i32" },
+  { symbol = "MAIN.EtherCATSlaveCount", name = "EtherCAT slave count", type = "u16" },
+  { symbol = "MAIN.WcState", name = "Working counter error", type = "bool" },
+]
+outputs = [
+  { symbol = "GVL_IO.bSetNozzleOn1", name = "Nozzle 1 command", type = "bool" },
+  { symbol = "GVL_IO.bSetNozzleOn2", name = "Nozzle 2 command", type = "bool" },
+  { symbol = "GVL_IO.bSetNozzleOn3", name = "Nozzle 3 command", type = "bool" },
+  { symbol = "GVL_IO.bSetNozzleOn4", name = "Nozzle 4 command", type = "bool" },
+  { symbol = "GVL_IO.bSetNozzleOn5", name = "Nozzle 5 command", type = "bool" },
+  { symbol = "GVL_IO.bSetNozzleOn6", name = "Nozzle 6 command", type = "bool" },
+  { symbol = "GVL_IO.iSetRegulatorPressure", name = "Regulator setpoint (raw INT)", type = "i16" },
+]

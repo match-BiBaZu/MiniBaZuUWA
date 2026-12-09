@@ -26,7 +26,35 @@
     <section class="summary" aria-label="I/O overview">
       <div><span>Terminals</span><strong id="terminal-count">—</strong></div>
       <div><span>Operational</span><strong id="operational-count">—</strong></div>
-      <div><span>Live signals</span><strong id="signal-count">—</strong></div>
+      <div><span>Live readings</span><strong id="signal-count">—</strong></div>
+    </section>
+
+    <section class="panel plc-panel" id="plc-panel" aria-labelledby="plc-heading" hidden>
+      <div class="panel-heading">
+        <div>
+          <h2 id="plc-heading">PLC signals</h2>
+          <p id="plc-mode"></p>
+        </div>
+        <a class="control-link" id="control-link" href="http://127.0.0.1:8768/" hidden>Open local controls</a>
+      </div>
+      <details open>
+        <summary>Output commands</summary>
+        <div class="table-scroll">
+          <table class="plc-table">
+            <thead><tr><th scope="col">Signal</th><th scope="col">PLC value</th><th scope="col" id="actions-column" hidden>Write value</th></tr></thead>
+            <tbody id="plc-outputs"></tbody>
+          </table>
+        </div>
+      </details>
+      <details>
+        <summary>Inputs and diagnostics</summary>
+        <div class="table-scroll">
+          <table class="plc-table">
+            <thead><tr><th scope="col">Signal</th><th scope="col">PLC value</th></tr></thead>
+            <tbody id="plc-inputs"></tbody>
+          </table>
+        </div>
+      </details>
     </section>
 
     <section class="panel" aria-labelledby="inventory-heading">

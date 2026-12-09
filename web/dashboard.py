@@ -1,11 +1,13 @@
-"""Read-only HTTP status for the MiniBaZuUWA ADS driver."""
+"""EtherCAT status and a loopback-only operator view for MiniBaZuUWA."""
 
 import argparse
+from contextlib import ExitStack
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import math
 from pathlib import Path
+import re
 import subprocess
 import threading
 import tomllib
@@ -20,6 +22,8 @@ ASSETS = {
     "/dashboard.js": ("dashboard.js", "text/javascript; charset=utf-8"),
 }
 SIGNAL_TYPES = {"bool", "i8", "u8", "i16", "u16", "i32", "u32", "f32", "f64"}
+WRITE_TYPES = {"bool", "i16"}
+SYMBOL = re.compile(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+", re.ASCII)
 MAX_RESPONSE = 256 * 1024
 COE_POINTS = {
     0x0C5C3052: tuple((f"Analog input {i + 1}", 0x60000011 + (i << 20)) for i in range(4)),
@@ -32,7 +36,7 @@ def now():
 
 
 def unavailable(message, state="unavailable"):
-    return {"state": state, "sampled_at": None, "masters": [], "message": message}
+    return {"state": state, "sampled_at": None, "masters": [], "plc_signals": [], "message": message}
 
 
 def signal_value(text):
@@ -65,10 +69,39 @@ def load_settings(path):
     return endpoint, signals
 
 
+def load_plc_signals(path):
+    if path is None:
+        return None, []
+    with path.open("rb") as settings:
+        plc = tomllib.load(settings)["plc"]
+    port = plc["port"]
+    if type(port) is not int or not 1 <= port <= 65535:
+        raise ValueError("Invalid PLC ADS port")
+    signals = []
+    names = set()
+    for direction in ("input", "output"):
+        supported = WRITE_TYPES if direction == "output" else SIGNAL_TYPES
+        for item in plc.get(direction + "s", []):
+            symbol, label, kind = (item.get(key) for key in ("symbol", "name", "type"))
+            if (not isinstance(symbol, str) or not SYMBOL.fullmatch(symbol) or symbol in names
+                    or not isinstance(label, str) or not label or kind not in supported):
+                raise ValueError(f"Invalid or duplicate PLC {direction} signal: {symbol!r}")
+            names.add(symbol)
+            signals.append({"symbol": symbol, "name": label, "type": kind, "direction": direction})
+    return port, signals
+
+
+class UnknownOutput(ValueError):
+    pass
+
+
 class AdsSource:
-    def __init__(self, driver, config):
+    def __init__(self, driver, config, plc_config=None):
         self.driver = str(driver)
         self.settings, self.signals = load_settings(config)
+        self.plc_port, self.plc_signals = load_plc_signals(plc_config)
+        self.outputs = {row["symbol"]: row for row in self.plc_signals if row["direction"] == "output"}
+        self.ads_lock = threading.RLock()
 
     def request(self, *command, net_id=None, port=None):
         args = [self.driver, "--host", self.settings["host"], "--local-net-id",
@@ -76,8 +109,9 @@ class AdsSource:
                 "--timeout-ms", "900"]
         if port is not None:
             args.extend(["--port", str(port)])
-        run = subprocess.run(args + list(command), capture_output=True, encoding="utf-8",
-                             errors="replace", timeout=3, check=False)
+        with self.ads_lock:
+            run = subprocess.run(args + list(command), capture_output=True, encoding="utf-8",
+                                 errors="replace", timeout=3, check=False)
         if run.returncode:
             message = " ".join(run.stderr.split())[:220]
             raise RuntimeError(message or f"ADS driver returned {run.returncode}")
@@ -86,6 +120,19 @@ class AdsSource:
     @staticmethod
     def point(name, value=None, error=None, unit=None):
         return {"name": name, "value": value, "error": error, "unit": unit}
+
+    def batch_values(self, signals, port):
+        args = [value for kind, location in signals for value in (kind, location)]
+        lines = self.request("read-many", *args, port=port).splitlines()
+        if len(lines) != len(signals):
+            raise ValueError("Unexpected number of signal values")
+        values = []
+        for line, (_, expected) in zip(lines, signals):
+            location, separator, value = line.partition("\t")
+            if not separator or location != expected:
+                raise ValueError("Unexpected signal address in ADS response")
+            values.append(signal_value(value))
+        return values
 
     def coe_values(self, master, address, channels):
         points = []
@@ -111,21 +158,42 @@ class AdsSource:
             for start in range(0, len(entries), 128):
                 batch = entries[start:start + 128]
                 try:
-                    args = [value for signal, _ in batch for value in (signal["type"], signal["location"])]
-                    lines = self.request("read-many", *args, port=port).splitlines()
-                    if len(lines) != len(batch):
-                        raise ValueError("Unexpected number of signal values")
-                    values = []
-                    for line, (signal, _) in zip(lines, batch):
-                        location, separator, value = line.partition("\t")
-                        if not separator or location != signal["location"]:
-                            raise ValueError("Unexpected signal address in ADS response")
-                        values.append(signal_value(value))
+                    values = self.batch_values([(signal["type"], signal["location"])
+                                                for signal, _ in batch], port)
                     for (signal, terminal), value in zip(batch, values):
                         terminal["signals"].append(self.point(signal["name"], value))
                 except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
                     for signal, terminal in batch:
                         terminal["signals"].append(self.point(signal["name"], error=brief_error(error)))
+
+    def plc_values(self):
+        points = []
+        for start in range(0, len(self.plc_signals), 128):
+            batch = self.plc_signals[start:start + 128]
+            try:
+                values = self.batch_values([(row["type"], row["symbol"]) for row in batch], self.plc_port)
+                points.extend({**row, "value": value, "error": None} for row, value in zip(batch, values))
+            except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
+                points.extend({**row, "value": None, "error": brief_error(error)} for row in batch)
+        return points
+
+    def write_output(self, symbol, value):
+        if not isinstance(symbol, str) or symbol not in self.outputs:
+            raise UnknownOutput("Choose a configured PLC output")
+        kind = self.outputs[symbol]["type"]
+        if kind == "bool" and type(value) is bool:
+            argument = "true" if value else "false"
+        elif kind == "i16" and type(value) is int and -32768 <= value <= 32767:
+            argument = str(value)
+        else:
+            raise ValueError("Value does not match the PLC output type")
+        with self.ads_lock:
+            self.request("write", kind, symbol, argument, port=self.plc_port)
+            try:
+                readback = signal_value(self.request("read", kind, symbol, port=self.plc_port))
+                return {"readback": readback, "readback_error": None}
+            except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
+                return {"readback": None, "readback_error": brief_error(error)}
 
     def sample(self):
         try:
@@ -135,9 +203,11 @@ class AdsSource:
                     channels = COE_POINTS.get(terminal["product"], ()) if terminal["vendor"] == 2 else ()
                     terminal["signals"] = self.coe_values(master["net_id"], terminal["address"], channels)
             self.mapped_values(masters)
+            plc_signals = self.plc_values()
         except (OSError, ValueError, KeyError, TypeError, RuntimeError, subprocess.TimeoutExpired) as error:
             return unavailable(brief_error(error))
-        return {"state": "online", "sampled_at": now(), "masters": masters, "message": None}
+        return {"state": "online", "sampled_at": now(), "masters": masters,
+                "plc_signals": plc_signals, "message": None}
 
 
 def brief_error(error):
@@ -195,21 +265,57 @@ class Upstream:
 
 
 class Handler(BaseHTTPRequestHandler):
+    def local_operator(self):
+        return (self.server.writer is not None and self.client_address[0] == "127.0.0.1"
+                and self.headers.get("Host") in self.server.operator_hosts)
+
     def do_GET(self):
         path = self.path.partition("?")[0]
         if path == "/api/status":
-            snapshot = self.server.source.status()
-            if snapshot["state"] == "online":
-                health = 200
-            else:
-                health = 503
-            self.send_content(health, "application/json; charset=utf-8",
-                              json.dumps(snapshot, allow_nan=False).encode("utf-8"))
+            snapshot = {**self.server.source.status(), "operator": self.local_operator()}
+            self.send_json(200 if snapshot["state"] == "online" else 503, snapshot)
         elif self.server.serve_page and path in ASSETS:
             filename, content_type = ASSETS[path]
             self.send_content(200, content_type, (WEB_ROOT / filename).read_bytes())
         else:
             self.send_error(404)
+
+    def do_POST(self):
+        if self.path != "/api/output":
+            self.send_json(404, {"error": "Unknown endpoint"})
+            return
+        if self.server.writer is None:
+            self.send_json(405, {"error": "This view displays status only"})
+            return
+        if not self.local_operator() or self.headers.get("Origin") != f"http://{self.headers['Host']}":
+            self.send_json(403, {"error": "Open the local controls page"})
+            return
+        if self.headers.get_content_type() != "application/json":
+            self.send_json(415, {"error": "Expected a JSON output request"})
+            return
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 1 <= size <= 1024:
+                raise ValueError("Invalid output request size")
+            self.connection.settimeout(3)
+            request = json.loads(self.rfile.read(size))
+            if not isinstance(request, dict) or request.keys() != {"symbol", "value"}:
+                raise ValueError("Expected a symbol and value")
+            result = self.server.writer(request["symbol"], request["value"])
+        except UnknownOutput as error:
+            self.send_json(404, {"error": str(error)})
+        except ValueError as error:
+            self.send_json(400, {"error": str(error)})
+        except subprocess.TimeoutExpired:
+            self.send_json(504, {"error": "Write outcome unknown. Check the current output value."})
+        except (OSError, RuntimeError) as error:
+            self.send_json(502, {"error": brief_error(error)})
+        else:
+            self.send_json(200, result)
+
+    def send_json(self, status, response):
+        self.send_content(status, "application/json; charset=utf-8",
+                          json.dumps(response, allow_nan=False).encode("utf-8"))
 
     def send_content(self, status, content_type, body):
         self.send_response(status)
@@ -217,6 +323,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
         self.end_headers()
         try:
             self.wfile.write(body)
@@ -227,10 +334,14 @@ class Handler(BaseHTTPRequestHandler):
         pass  # Polling clients would otherwise fill the service journal.
 
 
-def make_server(host, port, source, serve_page):
+def make_server(host, port, source, serve_page, writer=None):
+    if writer is not None and host != "127.0.0.1":
+        raise ValueError("Output writes require an IPv4 loopback listener")
     server = ThreadingHTTPServer((host, port), Handler)
     server.source = source
     server.serve_page = serve_page
+    server.writer = writer
+    server.operator_hosts = {f"127.0.0.1:{server.server_port}", f"localhost:{server.server_port}"}
     return server
 
 
@@ -240,6 +351,8 @@ def main():
     collect = commands.add_parser("collect", help="Poll ADS and serve the status API")
     collect.add_argument("--driver", required=True, type=Path)
     collect.add_argument("--config", required=True, type=Path)
+    collect.add_argument("--plc-signals", type=Path)
+    collect.add_argument("--operator-port", type=int)
     collect.add_argument("--interval", type=float, default=2)
     display = commands.add_parser("display", help="Serve the web UI and relay the status API")
     display.add_argument("--upstream", required=True)
@@ -248,14 +361,24 @@ def main():
         command.add_argument("--port", type=int, required=True)
     args = parser.parse_args()
 
-    if args.mode == "collect":
-        if not math.isfinite(args.interval) or args.interval <= 0:
-            parser.error("--interval must be positive")
-        source = Sampler(AdsSource(args.driver, args.config), args.interval)
-        source.worker.start()
-    else:
-        source = Upstream(args.upstream)
-    with make_server(args.listen, args.port, source, args.mode == "display") as server:
+    with ExitStack() as stack:
+        operator = None
+        if args.mode == "collect":
+            if not math.isfinite(args.interval) or args.interval <= 0:
+                parser.error("--interval must be positive")
+            ads = AdsSource(args.driver, args.config, args.plc_signals)
+            source = Sampler(ads, args.interval)
+            if args.operator_port is not None:
+                operator = stack.enter_context(make_server("127.0.0.1", args.operator_port,
+                                                           source, True, ads.write_output))
+        else:
+            source = Upstream(args.upstream)
+        server = stack.enter_context(make_server(args.listen, args.port, source, args.mode == "display"))
+        if args.mode == "collect":
+            source.worker.start()
+        if operator is not None:
+            threading.Thread(target=operator.serve_forever, daemon=True).start()
+            print(f"controls: http://127.0.0.1:{operator.server_port}", flush=True)
         print(f"{args.mode}: http://{args.listen}:{server.server_port}", flush=True)
         try:
             server.serve_forever()
@@ -264,6 +387,8 @@ def main():
         finally:
             if args.mode == "collect":
                 source.stop.set()
+            if operator is not None:
+                operator.shutdown()
 
 
 if __name__ == "__main__":

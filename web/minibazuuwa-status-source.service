@@ -5,7 +5,7 @@ After=network-online.target
 [Service]
 Environment=MINIBAZU_SOURCE_LISTEN=192.168.2.195
 EnvironmentFile=-%h/.config/minibazuuwa-dashboard/web.env
-ExecStart=/usr/bin/python3 %h/.local/share/minibazuuwa-dashboard/dashboard.py collect --driver %h/.local/share/minibazuuwa-dashboard/minibazu-ads --config %h/.config/minibazuuwa-dashboard/source.toml --listen ${MINIBAZU_SOURCE_LISTEN} --port 8766
+ExecStart=/usr/bin/python3 %h/.local/share/minibazuuwa-dashboard/dashboard.py collect --driver %h/.local/share/minibazuuwa-dashboard/minibazu-ads --config %h/.config/minibazuuwa-dashboard/source.toml --plc-signals %h/.config/minibazuuwa-dashboard/plc-signals.toml --listen ${MINIBAZU_SOURCE_LISTEN} --port 8766 --operator-port 8768
 Restart=always
 RestartSec=3
 
