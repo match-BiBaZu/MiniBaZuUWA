@@ -12,7 +12,8 @@ import sys
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "web"))
-from dashboard import AdsSource, Upstream, make_server, unavailable
+from dashboard import AdsSource, STEPPER_MAX_VELOCITY, STEPPER_READY, STEPPER_REQUEST, STEPPER_SPEED
+from dashboard import Upstream, make_server, unavailable
 
 
 class Source(AdsSource):
@@ -66,9 +67,25 @@ class OperatorSource(AdsSource):
         return self.values[symbol]
 
 
+class StepperSource(OperatorSource):
+    def __init__(self):
+        super().__init__()
+        self.values.update({symbol: "true" for symbol in STEPPER_READY})
+        self.values.update({STEPPER_REQUEST: "false", STEPPER_MAX_VELOCITY: "1000", STEPPER_SPEED: "0"})
+        self.speed_readback = None
+
+    def request(self, *command, net_id=None, port=None):
+        if command[0] == "read-many":
+            assert port == 851
+            return "\n".join(f"{symbol}\t{self.values[symbol]}" for symbol in command[2::2])
+        if command == ("read", "f64", STEPPER_SPEED) and self.speed_readback is not None:
+            return self.speed_readback
+        return super().request(*command, net_id=net_id, port=port)
+
+
 @contextmanager
-def serve(source, web=False, writer=None):
-    with make_server("127.0.0.1", 0, source, web, writer) as server:
+def serve(source, web=False, writer=None, stepper_writer=None):
+    with make_server("127.0.0.1", 0, source, web, writer, stepper_writer) as server:
         worker = threading.Thread(target=server.serve_forever)
         worker.start()
         try:
@@ -79,6 +96,66 @@ def serve(source, web=False, writer=None):
 
 
 class DashboardTest(unittest.TestCase):
+    def test_shared_drive_command_is_local_and_checks_live_plc_feedback(self):
+        fake = StepperSource()
+        status = FixedSource({"state": "online", "masters": []})
+
+        def post(server, payload, *, origin=None):
+            return urlopen(Request(server + "/api/stepper", data=json.dumps(payload).encode(),
+                                   headers={"Origin": origin or server, "Content-Type": "application/json"}),
+                           timeout=2)
+
+        start = {"action": "start", "rpm": 30, "reverse": False}
+        with serve(status, web=True, stepper_writer=fake.command_stepper) as operator:
+            with urlopen(operator + "/api/status", timeout=2) as response:
+                self.assertIs(json.load(response)["stepper_control"], True)
+            with serve(Upstream(operator + "/api/status"), web=True) as observer:
+                with urlopen(observer + "/api/status", timeout=2) as response:
+                    self.assertNotIn("stepper_control", json.load(response))
+                with self.assertRaises(HTTPError) as denied:
+                    post(observer, start)
+                with denied.exception as response:
+                    self.assertEqual(response.code, 405)
+            with self.assertRaises(HTTPError) as denied:
+                post(operator, start, origin="http://example.invalid")
+            with denied.exception as response:
+                self.assertEqual(response.code, 403)
+
+            for patch in ({"rpm": 0}, {"rpm": 101}, {"rpm": True}, {"reverse": 1}, {"axis": 1}):
+                with self.assertRaises(HTTPError) as rejected:
+                    post(operator, start | patch)
+                with rejected.exception as response:
+                    self.assertEqual(response.code, 400)
+            for symbol, value in ((STEPPER_REQUEST, "true"), (STEPPER_READY[1], "false"),
+                                  (STEPPER_READY[2], "false"), (STEPPER_MAX_VELOCITY, "20")):
+                old, fake.values[symbol] = fake.values[symbol], value
+                with self.assertRaises(HTTPError) as conflict:
+                    post(operator, start)
+                with conflict.exception as response:
+                    self.assertEqual(response.code, 409)
+                fake.values[symbol] = old
+            self.assertEqual(fake.writes, [])
+
+            fake.speed_readback = "0"
+            with self.assertRaises(HTTPError) as conflict:
+                post(operator, start)
+            with conflict.exception as response:
+                self.assertEqual(response.code, 409)
+            self.assertEqual(fake.writes, [("f64", STEPPER_SPEED, "30")])
+            fake.speed_readback = None
+            fake.writes.clear()
+
+            for reverse, speed in ((False, "100"), (True, "-100")):
+                with post(operator, start | {"rpm": 100, "reverse": reverse}) as response:
+                    self.assertIs(json.load(response)["readback"], True)
+                self.assertEqual(fake.writes[-2:], [("f64", STEPPER_SPEED, speed),
+                                                   ("bool", STEPPER_REQUEST, "true")])
+                fake.values[STEPPER_READY[1]] = "false"
+                with post(operator, {"action": "stop"}) as response:
+                    self.assertIs(json.load(response)["readback"], False)
+                self.assertEqual(fake.writes[-1], ("bool", STEPPER_REQUEST, "false"))
+                fake.values[STEPPER_READY[1]] = "true"
+
     def test_plant_overview_is_served_with_read_only_signal_defaults(self):
         source = FixedSource({"state": "online", "masters": []})
         with serve(source, web=True) as url:

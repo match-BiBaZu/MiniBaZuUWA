@@ -19,6 +19,14 @@ let snapshot = {state: "starting", plc_signals: []};
 let mode = "live";
 let selected = subjects[0];
 let view = null;
+const driveControls = $("drive-controls");
+const driveRpm = $("drive-rpm");
+const driveReverse = $("drive-reverse");
+const driveStart = $("drive-start");
+const driveStop = $("drive-stop");
+const driveResult = $("drive-result");
+let driveCommand = null;
+let stopQueued = false;
 
 for (const subject of subjects) {
   const button = document.createElement("button");
@@ -97,6 +105,79 @@ function subjectState(subject, signals) {
   return booleanState(subject, subject.kind === "sensor" ? value === sensor.blockedWhen : value, symbol);
 }
 
+function renderDriveControls(signals) {
+  const localControls = snapshot.operator === true && snapshot.stepper_control === true;
+  driveControls.hidden = mode !== "live" || !localControls;
+  $("drive-controls-link").hidden = mode !== "live" || snapshot.operator !== false;
+  $("mode-demo").disabled = driveCommand !== null;
+  if (driveControls.hidden) return;
+
+  const rpm = driveRpm.valueAsNumber;
+  $("drive-rpm-value").value = `${rpm} rpm`;
+  $("drive-direction").textContent = driveReverse.checked ? "Reverse" : "Forward";
+  const applied = signals.get("GVL_STEPPER.fAppliedVelocity");
+  $("drive-applied").textContent = typeof applied?.value === "number" && !applied.error
+    ? `Last applied setpoint ${applied.value} rpm` : "";
+  const ready = readBoolean(signals, "GVL_STEPPER.bBothReady");
+  const configured = readBoolean(signals, "GVL_STEPPER.bConfigured");
+  const stopped = readBoolean(signals, "GVL_STEPPER.bBothStopped");
+  const runRequested = readBoolean(signals, "GVL_STEPPER.bRunRequest");
+  driveStart.disabled = driveCommand !== null || snapshot.state !== "online" || rpm < 1
+    || configured !== true || ready !== true || stopped !== true || runRequested !== false;
+  driveStop.disabled = driveCommand === "stop" || stopQueued;
+}
+
+async function sendDriveCommand(command) {
+  driveCommand = command.action;
+  driveResult.textContent = command.action === "start" ? "Requesting start…" : "Requesting stop…";
+  driveResult.classList.remove("point-fault");
+  render();
+  try {
+    const response = await fetch("/api/stepper", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(command),
+      signal: AbortSignal.timeout(20000),
+    });
+    const reply = await response.json();
+    if (!response.ok) throw new Error(reply.error || `Request failed (${response.status})`);
+    if (reply.readback !== (command.action === "start")) {
+      throw new Error(reply.readback_error || "The PLC did not confirm the command.");
+    }
+    driveResult.textContent = command.action === "start" ? "Start request accepted." : "Stop request accepted.";
+  } catch (error) {
+    driveResult.textContent = error.name === "TimeoutError" || error instanceof TypeError
+      ? "Command outcome unknown. Check the drive status." : error.message;
+    driveResult.classList.add("point-fault");
+  } finally {
+    driveCommand = null;
+    if (stopQueued) {
+      stopQueued = false;
+      void sendDriveCommand({action: "stop"});
+    } else {
+      render();
+    }
+  }
+}
+
+driveRpm.addEventListener("input", render);
+driveReverse.addEventListener("change", render);
+driveControls.addEventListener("submit", event => {
+  event.preventDefault();
+  if (driveControls.hidden || driveStart.disabled) return;
+  void sendDriveCommand({action: "start", rpm: driveRpm.valueAsNumber, reverse: driveReverse.checked});
+});
+driveStop.addEventListener("click", () => {
+  if (driveControls.hidden || driveStop.disabled) return;
+  if (driveCommand === "start") {
+    stopQueued = true;
+    driveResult.textContent = "Stop queued.";
+    render();
+  } else {
+    void sendDriveCommand({action: "stop"});
+  }
+});
+
 function render() {
   const demo = mode === "demo";
   $("mode-live").setAttribute("aria-pressed", !demo);
@@ -109,6 +190,7 @@ function render() {
   $("plant-message").hidden = !message;
 
   const signals = new Map((snapshot.plc_signals ?? []).map(point => [point.symbol, point]));
+  renderDriveControls(signals);
   const states = new Map();
   for (const subject of subjects) {
     const state = subjectState(subject, signals);

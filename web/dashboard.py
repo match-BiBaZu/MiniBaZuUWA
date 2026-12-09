@@ -34,6 +34,16 @@ ASSETS = {
 }
 SIGNAL_TYPES = {"bool", "i8", "u8", "i16", "u16", "i32", "u32", "f32", "f64"}
 WRITE_TYPES = {"bool", "i16"}
+STEPPER_REQUEST = "GVL_STEPPER.bRunRequest"
+STEPPER_SPEED = "GVL_STEPPER.fVelocitySetpoint"
+STEPPER_MAX_VELOCITY = "GVL_STEPPER.fMaxVelocity"
+STEPPER_APPLIED_VELOCITY = "GVL_STEPPER.fAppliedVelocity"
+STEPPER_READY = (
+    "GVL_STEPPER.bConfigured",
+    "GVL_STEPPER.bBothReady",
+    "GVL_STEPPER.bBothStopped",
+)
+STEPPER_GUI_MAX_RPM = 100
 SYMBOL = re.compile(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+", re.ASCII)
 MAX_RESPONSE = 256 * 1024
 COE_POINTS = {
@@ -109,12 +119,19 @@ class UnknownOutput(ValueError):
     pass
 
 
+class StepperNotReady(RuntimeError):
+    pass
+
+
 class AdsSource:
     def __init__(self, driver, config, plc_config=None):
         self.driver = str(driver)
         self.settings, self.signals = load_settings(config)
         self.plc_port, self.plc_signals = load_plc_signals(plc_config)
         self.outputs = {row["symbol"]: row for row in self.plc_signals if row["direction"] == "output"}
+        inputs = {row["symbol"]: row["type"] for row in self.plc_signals if row["direction"] == "input"}
+        self.stepper_enabled = (all(inputs.get(symbol) == "bool" for symbol in (*STEPPER_READY, STEPPER_REQUEST))
+                                and inputs.get(STEPPER_APPLIED_VELOCITY) == "f64")
         self.ads_lock = threading.RLock()
 
     def request(self, *command, net_id=None, port=None):
@@ -224,6 +241,30 @@ class AdsSource:
         except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
             return {"readback": None, "readback_error": brief_error(error)}
 
+    def command_stepper(self, request):
+        if request == {"action": "stop"}:
+            with self.ads_lock:
+                return self._write_and_read_back("bool", STEPPER_REQUEST, False)
+
+        if (not isinstance(request, dict) or request.keys() != {"action", "rpm", "reverse"}
+                or request["action"] != "start" or type(request["rpm"]) is not int
+                or not 1 <= request["rpm"] <= STEPPER_GUI_MAX_RPM or type(request["reverse"]) is not bool):
+            raise ValueError("Start requires 1–100 rpm and a direction")
+        rpm = -request["rpm"] if request["reverse"] else request["rpm"]
+        with self.ads_lock:
+            readiness = [("bool", symbol) for symbol in (*STEPPER_READY, STEPPER_REQUEST)]
+            configured, ready, stopped, running, limit = self.batch_values(
+                readiness + [("f64", STEPPER_MAX_VELOCITY)], self.plc_port)
+            if configured is not True or ready is not True or stopped is not True or running is not False:
+                raise StepperNotReady("Both motors must be ready and stopped before starting.")
+            if type(limit) not in (int, float) or abs(rpm) > limit:
+                raise StepperNotReady("The speed exceeds the current PLC limit.")
+            self.request("write", "f64", STEPPER_SPEED, str(rpm), port=self.plc_port)
+            actual = signal_value(self.request("read", "f64", STEPPER_SPEED, port=self.plc_port))
+            if type(actual) not in (float, int) or actual != rpm:
+                raise StepperNotReady("The PLC did not confirm the selected speed.")
+            return self._write_and_read_back("bool", STEPPER_REQUEST, True)
+
     def sample(self):
         try:
             masters = json.loads(self.request("inventory", "--json"))
@@ -301,13 +342,17 @@ class Upstream:
 
 class Handler(BaseHTTPRequestHandler):
     def local_operator(self):
-        return (self.server.writer is not None and self.client_address[0] == "127.0.0.1"
+        return ((self.server.writer is not None or self.server.stepper_writer is not None)
+                and self.client_address[0] == "127.0.0.1"
                 and self.headers.get("Host") in self.server.operator_hosts)
 
     def do_GET(self):
         path = self.path.partition("?")[0]
         if path == "/api/status":
             snapshot = {**self.server.source.status(), "operator": self.local_operator()}
+            snapshot.pop("stepper_control", None)
+            if snapshot["operator"] and self.server.stepper_writer is not None:
+                snapshot["stepper_control"] = True
             self.send_json(200 if snapshot["state"] == "online" else 503, snapshot)
         elif self.server.serve_page and path in ASSETS:
             filename, content_type = ASSETS[path]
@@ -321,10 +366,14 @@ class Handler(BaseHTTPRequestHandler):
             self.send_error(404)
 
     def do_POST(self):
-        if self.path != "/api/output":
+        if self.path == "/api/output":
+            writer = self.server.writer
+        elif self.path == "/api/stepper":
+            writer = self.server.stepper_writer
+        else:
             self.send_json(404, {"error": "Unknown endpoint"})
             return
-        if self.server.writer is None:
+        if writer is None:
             self.send_json(405, {"error": "This view displays status only"})
             return
         if not self.local_operator() or self.headers.get("Origin") != f"http://{self.headers['Host']}":
@@ -339,15 +388,19 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("Invalid output request size")
             self.connection.settimeout(3)
             request = json.loads(self.rfile.read(size))
-            if isinstance(request, dict) and request.keys() == {"symbol", "value"}:
-                result = self.server.writer(request["symbol"], request["value"])
+            if self.path == "/api/stepper":
+                result = writer(request)
+            elif isinstance(request, dict) and request.keys() == {"symbol", "value"}:
+                result = writer(request["symbol"], request["value"])
             elif (isinstance(request, dict) and request.keys() == {"symbol", "toggle"}
                   and request["toggle"] is True):
-                result = self.server.writer(request["symbol"], toggle=True)
+                result = writer(request["symbol"], toggle=True)
             else:
                 raise ValueError("Expected a symbol and either a value or toggle")
         except UnknownOutput as error:
             self.send_json(404, {"error": str(error)})
+        except StepperNotReady as error:
+            self.send_json(409, {"error": str(error)})
         except ValueError as error:
             self.send_json(400, {"error": str(error)})
         except subprocess.TimeoutExpired:
@@ -378,13 +431,14 @@ class Handler(BaseHTTPRequestHandler):
         pass  # Polling clients would otherwise fill the service journal.
 
 
-def make_server(host, port, source, serve_page, writer=None):
-    if writer is not None and host != "127.0.0.1":
+def make_server(host, port, source, serve_page, writer=None, stepper_writer=None):
+    if (writer is not None or stepper_writer is not None) and host != "127.0.0.1":
         raise ValueError("Output writes require an IPv4 loopback listener")
     server = ThreadingHTTPServer((host, port), Handler)
     server.source = source
     server.serve_page = serve_page
     server.writer = writer
+    server.stepper_writer = stepper_writer
     server.operator_hosts = {f"127.0.0.1:{server.server_port}", f"localhost:{server.server_port}"}
     return server
 
@@ -415,7 +469,8 @@ def main():
             source = Sampler(ads, args.interval)
             if args.operator_port is not None:
                 operator = stack.enter_context(make_server("127.0.0.1", args.operator_port,
-                                                           source, True, ads.write_output))
+                                                           source, True, ads.write_output,
+                                                           ads.command_stepper if ads.stepper_enabled else None))
         else:
             source = Upstream(args.upstream, args.preferred_upstream)
         server = stack.enter_context(make_server(args.listen, args.port, source, args.mode == "display"))

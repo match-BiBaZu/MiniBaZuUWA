@@ -82,6 +82,48 @@
 .plant-card { border: 1px solid var(--line); border-radius: 11px; background: var(--panel); padding: 14px; }
 .plant-card h2 { font-size: .9rem; font-weight: 700; margin: 0 0 9px; }
 .component-list { display: grid; gap: 5px; }
+.drive-controls-link { display: inline-block; margin-top: 9px; color: var(--live); font-size: .78rem; }
+.drive-controls { margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--line); }
+.drive-control-row, .drive-range-labels, .drive-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.drive-control-row { font-size: .79rem; font-weight: 650; }
+#drive-rpm { display: block; width: 100%; margin: 5px 0 0; accent-color: var(--live); }
+#drive-rpm-value, .drive-range-labels { font-family: var(--mono); }
+.drive-range-labels { margin-bottom: 7px; color: var(--muted); font-size: .71rem; }
+.drive-reverse { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.drive-reverse input {
+  appearance: none;
+  position: relative;
+  width: 31px;
+  height: 18px;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--raised);
+  cursor: pointer;
+}
+.drive-reverse input::before {
+  content: "";
+  position: absolute;
+  inset: 2px auto 2px 2px;
+  width: 12px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.drive-reverse input:checked { border-color: var(--live); background: var(--live-bg); }
+.drive-reverse input:checked::before { transform: translateX(13px); background: var(--live); }
+#drive-direction, .drive-note { color: var(--muted); }
+.drive-note, .drive-result { margin: 7px 0; font-size: .75rem; }
+.drive-result { min-height: 1em; margin-bottom: 0; }
+.drive-actions { justify-content: stretch; }
+.drive-actions button { flex: 1; }
+.drive-start { color: var(--live); background: var(--live-bg); border-color: var(--line); }
+.drive-stop { color: var(--fault); background: var(--fault-bg); border-color: var(--line); }
+.drive-actions button:hover:not(:disabled) { background: var(--raised); }
 .valve-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .component-button {
   display: flex;

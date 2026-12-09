@@ -35,4 +35,6 @@ optional_inputs = [
   { symbol = "GVL_STEPPER.bBothReady", name = "Both steppers ready", type = "bool" },
   { symbol = "GVL_STEPPER.bBothRunning", name = "Both steppers running", type = "bool" },
   { symbol = "GVL_STEPPER.bBothStopped", name = "Both steppers stopped", type = "bool" },
+  { symbol = "GVL_STEPPER.bRunRequest", name = "Stepper run requested", type = "bool" },
+  { symbol = "GVL_STEPPER.fAppliedVelocity", name = "Last applied stepper setpoint (rpm)", type = "f64" },
 ]

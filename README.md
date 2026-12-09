@@ -105,6 +105,8 @@ Die Seite ist am [Kamera-Laptop auf Port 8767](http://MiniDashasMiniBazuBook.iso
 
 Die Seite [Plant Overview](http://169.254.171.85:8767/overview) visualisiert die Förderanlage in der V28-Home-Stellung. **Live** zeigt den SPS-Stand an. **Demo** bietet pro ausgewählter Komponente eine Aktion im Browser. Klicks auf Sensoren oder Rollen im Modell und auf Einträge in der Seitenleiste öffnen das jeweilige Signaldetail. Die sechs Ventilsymbole zeigen in Live die vorhandenen SPS-Ausgangsbefehle. Die Strahlen und die Walzengeschwindigkeit sind schematisch.
 
+Auf ROSmini oder dem Kamera-Laptop öffnet `http://127.0.0.1:8768/overview` die lokale Bedienansicht. Unter **Conveyor drive** stellst du für beide Motoren gemeinsam 0 bis 100 U/min und die Richtung ein. **Start both** übernimmt Tempo und Richtung. **Stop both** fordert den gemeinsamen Halt an. Der Regler zeigt die Auswahl für den nächsten Start. Die letzte von der SPS übernommene Einstellung steht bei **Last applied setpoint**. Bei 0 U/min bleibt der Startknopf deaktiviert.
+
 ### Modell exportieren und installieren
 
 Die V28-STEP-Datei stammt aus `BiBaZu_Conveyor_V28_SensorsIntegrated`. Der Export verwendet Python mit CadQuery-OCP `8.0.1.1.0`, im UWA-Workspace unter `.venvs/oak-model` verfügbar. Three.js und esbuild sind im Lockfile von `web/plant` versioniert. Der Build ist auf dem Entwicklungsrechner auszuführen. Die Browser laden sämtliche Dateien vom Dashboard-Server.

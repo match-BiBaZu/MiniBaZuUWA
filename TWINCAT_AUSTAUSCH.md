@@ -81,14 +81,6 @@ Beide Kanäle verwenden laut CoE `8010:64` und `8110:64` den internen Schrittzä
 | Stopp beider Bausteine | `MAIN.bHaltBoth`, `MAIN.fbHalt1.Execute`, `MAIN.fbHalt2.Execute`, `MAIN.bAtRest1`, `MAIN.bAtRest2` |
 | Gemeinsame Rückmeldung und Fehler | `bBothReady`, `bBothRunning`, `bBothStopped`, `bStartRejected`, `bChannel1Error`, `bChannel2Error`, `nChannel1ErrorId`, `nChannel2ErrorId` unter `GVL_STEPPER` |
 
-### Einmaliger Prüfauftrag für Motor 1
-
-Der Bediener möchte zur Fehlereingrenzung Motor 1 ausnahmsweise allein laufen sehen. Der gemeinsame `GVL_STEPPER.bRunRequest` adressiert beide Achsen. Die am 09.12.2026 geprüfte SPS-Symboltabelle enthält keinen Einzeltestbefehl. Beide Achsen bestätigten bei der lesenden Prüfung Stillstand.
-
-Für diesen Versuch im TwinCAT-Projekt einen getrennten, zeitlich begrenzten Testaufruf für Motor 1 bereitstellen. Die gemeinsame Laufanforderung bleibt währenddessen `FALSE`. Nur Achse 1 erhält den vom Bediener freigegebenen niedrigen Sollwert, Achse 2 bleibt im Halt. Die Testsequenz beendet den Lauf über den Haltbaustein von Achse 1 und meldet beide Stillstandswerte zurück. Projekt und Protokoll sollen den Anschluss an EL7062-Kanal 1 eindeutig benennen. Bei einer ADS-Bedienung den Namen des einmaligen Testbefehls und die Rückmeldungen in der Windows-Übergabe eintragen, damit die Bedienung anschließend von ROSmini möglich ist.
-
-Im Prüfnachweis Kanal 1 und Kanal 2 getrennt erfassen. Kanal 1 soll sich sichtbar drehen, während Kanal 2 im Stillstand bleibt. Die EL7062 nutzt auf beiden Kanälen interne Schrittzähler. Für den mechanischen Nachweis zählt die Beobachtung am jeweiligen Motor.
-
 ## Rückmeldung aus Windows
 
 ### Prüfung am 09.12.2026 unter Windows
@@ -160,3 +152,5 @@ Anwendungsvariablen für die Rubrik **PLC signals** gehören in `plc-signals.tom
 ### Plant Overview
 
 Die 3D-Übersicht verwendet die sechs bestehenden Nozzle-Befehlssymbole. Für beide Lichtschranken noch das SPS-Symbol samt Logikpegel bei unterbrochenem Strahl ermitteln und `SICK_GTE6_Left` beziehungsweise `SICK_GTE6_Right` zuordnen. Die Walzenanzeige liest `GVL_STEPPER.bConfigured`, `GVL_STEPPER.bBothRunning` und `GVL_STEPPER.bBothStopped`. Die Animation folgt dem gemeinsamen Laufstatus. Je nach SPS-Rückmeldung zeigt sie **Not commissioned**, **Moving** oder **Stopped** an. [Plant Overview](http://169.254.171.85:8767/overview)
+
+Die [lokale Plant Overview](http://127.0.0.1:8768/overview) bietet einen gemeinsamen Regler von 0 bis 100 U/min, **Reverse** und **Start both / Stop both**. Ein Start schreibt den bestätigten vorzeichenbehafteten Sollwert auf `GVL_STEPPER.fVelocitySetpoint` und fordert anschließend den gemeinsamen Lauf über `GVL_STEPPER.bRunRequest` an. Stopp setzt diese Anforderung zurück. Die 3D-Ansicht nutzt weiterhin das gemeinsame Bewegungsfeedback. Der Einzeltest wurde auf Wunsch des Bedieners verworfen.

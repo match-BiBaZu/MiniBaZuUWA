@@ -61,6 +61,26 @@
         <section class="plant-card">
           <h2>Conveyor drive</h2>
           <div class="component-list" id="drive-list"></div>
+          <a class="drive-controls-link" id="drive-controls-link" href="http://127.0.0.1:8768/overview" hidden>Open local drive controls</a>
+          <form class="drive-controls" id="drive-controls" hidden>
+            <div class="drive-control-row">
+              <label for="drive-rpm">Speed for both motors</label>
+              <output id="drive-rpm-value" for="drive-rpm">0 rpm</output>
+            </div>
+            <input id="drive-rpm" type="range" min="0" max="100" step="1" value="0" aria-describedby="drive-start-note">
+            <div class="drive-range-labels" aria-hidden="true"><span>0</span><span>100 rpm</span></div>
+            <div class="drive-control-row">
+              <label class="drive-reverse">Direction <input id="drive-reverse" type="checkbox" role="switch" aria-label="Reverse"></label>
+              <span id="drive-direction">Forward</span>
+            </div>
+            <p class="drive-note" id="drive-start-note">Speed and direction take effect on the next start.</p>
+            <p class="drive-note" id="drive-applied"></p>
+            <div class="drive-actions">
+              <button class="stage-button drive-start" type="submit" id="drive-start" disabled>Start both</button>
+              <button class="stage-button drive-stop" type="button" id="drive-stop">Stop both</button>
+            </div>
+            <p class="drive-result" id="drive-result" role="status"></p>
+          </form>
         </section>
         <section class="plant-card">
           <h2>Valve commands</h2>
