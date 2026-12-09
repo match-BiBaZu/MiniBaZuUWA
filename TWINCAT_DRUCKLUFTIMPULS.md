@@ -67,3 +67,9 @@ Alle folgenden Namen in `GVL_PULSE` veröffentlichen. Den geschriebenen Befehl �
 Für einen Software-Preset `input` auf `0` und `falling` auf `false` setzen. `{"action":"fire"}`, `{"action":"arm"}` und `{"action":"cancel"}` verwenden die beschriebenen SPS-Kommandos. Der HTTP-Erfolg liefert die geschriebene `request_id`. `GET /api/status` liefert im Feld `pulse` die SPS-Quittierung `ack_id` und deren `result`. Bei einem unbekannten Schreibausgang erst den SPS-Status abgleichen. Die Oberfläche sendet Befehle einmalig.
 
 Die Bedienung steht unter **Pressure pulse** in **Plant Overview**. Der LAN-Status ist lesend. Benutzeroberfläche und Linux-Anbindung können vor dem Laden des Windows-Projekts gegen eine simulierte SPS geprüft werden. Kurze Pulse können zwischen zwei Browserabfragen liegen. Für den Zeitnachweis den SPS-Trace und für die Bedienrückmeldung den gehaltenen Abschlusszähler verwenden.
+
+## Live-Nachtest am 09.12.2026
+
+Um 19:07 AWST hat ROSmini Version `1` und alle Status- und Staging-Symbole auf ADS-Port `851` gelesen. Der Baustein meldete **Idle**, effektive Ausgangsmaske `0`, Request und Ack `0` und Abschlusszähler `0`. Gemeldete Grenzen sind 1–1000 ms Dauer und 0–1000 ms Verzögerung. Der Nachtest war lesend. Der funktionale Impuls- und Zeitnachweis bleibt offen.
+
+Um 19:10 AWST meldete die SPS Request und Ack `7`, Ergebnis `0` und fünf abgeschlossene Impulse. Das zu diesem Zeitpunkt geladene Softwarepreset war 50 ms Dauer, 0 ms Verzögerung und Ventilmaske `63`. Der Baustein stand wieder auf **Idle** mit Ausgangsmaske `0`. Beim anschließenden Browsercheck zeigten beide Dashboards **Idle · 6 completed**. Eine Messung der physischen Öffnungsdauer liegt aus dieser lesenden Prüfung nicht vor.

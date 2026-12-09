@@ -32,7 +32,7 @@ Die Richtung stammt aus den ADS-Prozessabbildern. Die bestätigten PDO-Verknüpf
 
 Lesende Prüfung am 09.12.2026. Der Sollwert `GVL_IO.iSetRegulatorPressure` (`INT`) auf Port `851` war `6969`. Die Rückmeldung `GVL_IO.iReadRegulatorFeedback` (`INT`) war `6994`; direkt auf EL3164 `1005.3`, CoE `6020:11`, lag sie kurz danach bei `7006`. EL4102 `1004.1` meldete Anwenderskalierung aus. EL3164-Kanal 3 meldete vorzeichenbehaftete Darstellung, Anwenderskalierung aus, Herstellerkalibrierung aktiv sowie keine Unter- oder Überbereichsflags. Beide Signale entsprechen in der Standarddarstellung jeweils rund 2,13 V. [Beckhoff zur EL4102](https://infosys.beckhoff.com/content/1033/el41xx/1851316619.html) · [Beckhoff zur EL3164](https://infosys.beckhoff.com/content/1033/el31xx/12061138571.html)
 
-`R-R-FTO-KC-2018-1058` ist eine Zulassungskennung. Die Festo-Variante `0L6H` mit `V1` hat bei werkseitiger Kennlinie 6 bar bei 10 V. Die bar-Skalierung in der lokalen Dashboard-Konfiguration verwendet den bestätigten Endwert. Für eine eventuell abweichende Gerätekonfiguration den Druckbereich auf dem Typenschild bzw. im Regler abgleichen. Die SPS-Symbole und PDO-Zuordnungen bleiben für diese Umrechnung verwendbar. [Festo VPPM-Datenblatt](https://ftp.festo.com/public/pneumatic/SOFTWARE_SERVICE/Documentation/2022/EN/VPPM-G_EN.PDF#page=31) · [Festo zur Kennlinie](https://ftp.festo.com/Public/PNEUMATIC/SOFTWARE_SERVICE/Documentation/2017/EN/VPPM-G_EN.PDF#page=5)
+Der Bediener bestätigte den Typ **VPPM-8L-L-1-G14-0L6H-V1N-S1** (Artikel 571294). Festo gibt 0–10 V für den analogen Ein- und Ausgang, 0,06–6 bar geregelten Ausgangsdruck und 0–8 bar Eingangsdruck an. Das Dashboard verwendet `full_scale_bar = 6.0` und akzeptiert Sollwerte von 0 bis 6 bar. Die Umrechnung läuft auf Linux anhand der vorhandenen Analogvariablen. [Festo Artikel 571294](https://www.festo.com/de/de/a/571294) · [Technische Daten](https://ftp.festo.com/Public/PNEUMATIC/SOFTWARE_SERVICE/DataSheet/ZH_CN/571294.pdf#page=1)
 
 ## EL7062, Live-Prüfung am 09.12.2026
 
@@ -158,6 +158,8 @@ Anwendungsvariablen für die Rubrik **PLC signals** gehören in `plc-signals.tom
 ### Plant Overview
 
 **Windows-Auftrag für Druckluftimpulse, 09.12.2026.** ROSmini und Kamera-Dashboard sind für eine SPS-seitig getaktete Impulsfunktion mit Software- oder Eingangstrigger, Verzögerung in Millisekunden und Ventilmaske vorbereitet. In TwinCAT `GVL_PULSE` und den zyklischen Baustein implementieren, die gemeinsame Ausgangslogik integrieren und den Zeitablauf prüfen. [Vollständiger Windows-Auftrag mit Typen, I/O-Zuordnung und Abnahme](TWINCAT_DRUCKLUFTIMPULS.md)
+
+**Live-Nachtest um 19:07 AWST.** ADS-Port `851` liefert `GVL_PULSE` Version `1` mit lesbaren Status- und Konfigurationssymbolen. Beide Dashboards melden **Idle**, Request und Ack `0`, effektive Ausgangsmaske `0`, Abschlusszähler `0`. Die SPS meldet `1–1000 ms` Dauer und `0–1000 ms` Verzögerung als Parametrierbereich. Der reale Impulsablauf und seine Zeiten stehen separat zur Prüfung an.
 
 Die 3D-Übersicht verwendet die sechs bestehenden Nozzle-Befehlssymbole. Für beide Lichtschranken noch das SPS-Symbol samt Logikpegel bei unterbrochenem Strahl ermitteln und `SICK_GTE6_Left` beziehungsweise `SICK_GTE6_Right` zuordnen. Der Walzenstatus und die Animation folgen dem gemeinsamen Befehl `GVL_STEPPER.bRunRequest`. Die Übersicht zeigt den zuletzt übernommenen Drehzahlsollwert und meldet Kanalfehler mit Fehlercode. Die Förderanwendung benötigt für diese Anzeige keine Positionswerte. [Plant Overview](http://169.254.171.85:8767/overview)
 

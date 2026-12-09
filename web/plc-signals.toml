@@ -43,6 +43,6 @@ optional_inputs = [
   { symbol = "GVL_STEPPER.nChannel2ErrorId", name = "Stepper 2 fault code", type = "u32" },
 ]
 
-# Set full_scale_bar to the confirmed regulator pressure at 10 V.
-# [plc.regulator]
-# full_scale_bar = 6.0
+# Festo 571294: 10 V corresponds to 6 bar at the regulator outlet.
+[plc.regulator]
+full_scale_bar = 6.0
