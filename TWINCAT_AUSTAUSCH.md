@@ -39,6 +39,12 @@ Die zweikanalige EL7062 auf EtherCAT-Adresse `1001` war in `Operational`. Die di
 
 Die SPS-Runtime veröffentlicht aktuell keine Stepper-Befehlssymbole. ADS-Statusabfragen an die dokumentierten NC-Ports `500` und `501` ergaben `0x6` (Ziel-Port nicht gefunden). Gemessen wurde ausschließlich lesend. [Beckhoff-ADS-Ports](https://infosys.beckhoff.com/content/1031/tc3_grundlagen/116159883.html)
 
+### ROSmini-Nachprüfung nach der Windows-Arbeit, 09.12.2026
+
+- Port `851` lief in `Run`. Die 26 Anwendungssymbole einschließlich Namen, Typen und ADS-Adressen entsprachen der vorherigen Symboltabelle. Die sechs Stepper-Diagnosewerte waren lesbar, die gemeinsame ADS-Befehlsschnittstelle erschien in der Tabelle noch nicht.
+- Die EL7062 an Adresse `1001` war `Operational`. Direkt per CoE meldeten beide Kanäle erneut Modus `8` und Statuswort `0x0060`. Die NC-Ports `500/501` und die geprüften zusätzlichen SPS-Ports `852–854` meldeten `0x6` (Ziel-Port nicht gefunden). [Beckhoff-ADS-Fehlercodes](https://infosys.beckhoff.com/content/1031/tcplclib_tc2_system/374277003.html)
+- GitHub `main` stand bei der Prüfung auf `6c5aa90`. Eine Windows-Rückmeldung, ein TwinCAT-Projektstand und ein Trace für den gemeinsamen Start und Stopp lagen dort noch nicht vor. Für die Abnahme bitte den Windows-Commit oder Projektexport, den Aktivierungsstand auf `CX-4B91F8`, den AMS-Port mit den tatsächlichen ADS-Symbolen und das Trace-Ergebnis in der Rückmeldung unten vermerken.
+
 ## Windows-Auftrag für die gemeinsame Schrittmotorsteuerung
 
 Die beiden EL7062-Kanäle bilden für die Bedienung **einen Antrieb**. Sie erhalten denselben Geschwindigkeitssollwert und starten und stoppen gemeinsam. Der Start- und der Stoppbefehl werden jeweils im selben SPS-Zyklus an beide Kanäle ausgegeben. Die Istgeschwindigkeiten werden weder miteinander verglichen noch nachgeregelt. Diagnosewerte bleiben pro Motor lesbar.
