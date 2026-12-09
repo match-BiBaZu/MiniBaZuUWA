@@ -7,12 +7,12 @@
 | Merkmal | Ergebnis |
 | --- | --- |
 | Zielsystem | `CX-4B91F8`, IP `10.77.18.2`, AMS Net ID `5.75.145.248.1.1` |
-| TwinCAT auf dem CX9020 | TwinCAT 3.1, Build-Reihe `4024` |
+| TwinCAT laut Windows-Nachweis | CX9020 mit TwinCAT 3.1 `4024.65`, Windows-Projekt mit XAE `4024.79` und Zielplattform `TwinCAT CE7 (ARMV7)` |
 | SPS-Runtime | AMS-Port `851`, Zustand `Run` |
 | EtherCAT | Master `5.75.145.248.2.1`, sieben Klemmen in `Operational` |
 | Live per ADS gelesen | 26 Anwendungssymbole im `Run`. `MAIN.EtherCATSlaveCount = 7` und `MAIN.WcState = FALSE`. |
 | Schreiben | Der Integrationstest schreibt `BOOL` und `INT` im ADS-Simulator und liest beide zurück. Ein Schreibtest am CX9020 steht aus. |
-| Windows-Arbeit offen | Tatsächliche Klemmen- und PDO-Zuordnung für die neuen `GVL_IO`-Symbole ergänzen. |
+| Windows-Arbeit | Die 26 bestehenden SPS-Symbole sind mit der Projektdatei abgeglichen. Die gemeinsame DMC-Steuerung ist gebaut und am CX9020 geladen. Die Achsfreigabe und der Fahrtest stehen aus. |
 | Dashboard | Zeigt Bus- und Linkstatus, vier EL3164-ADC-Rohwerte, zwei EL4102-DAC-Rohwerte und alle 26 SPS-Variablen. Bei kurzen Aussetzern bleiben die letzten Werte mit Zeitstempel sichtbar. Der Kamera-Laptop nutzt bevorzugt den kabelgebundenen SSH-Tunnel mit Rückfall auf die reguläre ROSmini-Quelle. [Dashboard per LAN](http://169.254.171.85:8767/) |
 | Lokale Bedienansicht | `http://127.0.0.1:8768/` auf ROSmini und Kamera-Laptop. Sechs Nozzle-Befehle und der Regler-Sollwert lassen sich als Einzelwerte schreiben und zurücklesen. **Toggle** liest und invertiert den SPS-Wert eines digitalen Ausgangs. Schreiben, Toggle in beide Richtungen und Rücklesen sind im Simulator geprüft. |
 
@@ -26,7 +26,7 @@
 | Ausgangswert | `GVL_IO.bSetNozzleOn1` bis `bSetNozzleOn6` | `BOOL` |
 | Ausgangswert | `GVL_IO.iSetRegulatorPressure` | `INT` |
 
-Die Richtung stammt aus den ADS-Prozessabbildern. Die konkrete PDO-Verknüpfung bitte in TwinCAT ergänzen. Für einen ADS-Schreibtest ohne Betätigung der Anlage eignet sich eine ausdrücklich dafür vorgesehene, unverknüpfte SPS-Variable.
+Die Richtung stammt aus den ADS-Prozessabbildern. Die bestätigten PDO-Verknüpfungen stehen unter «Rückmeldung aus Windows». Für einen ADS-Schreibtest ohne Betätigung der Anlage eignet sich eine ausdrücklich dafür vorgesehene, unverknüpfte SPS-Variable.
 
 ## EL7062, Live-Prüfung am 09.12.2026
 
@@ -37,7 +37,7 @@ Die zweikanalige EL7062 auf EtherCAT-Adresse `1001` war in `Operational`. Die di
 | 1 | `GVL_IO.udiStepper1Position` (`UDINT`), `GVL_IO.uiStepper1Statusword` (`UINT`), `GVL_IO.diStepper1FollowingError` (`DINT`) | `6010:01` Statuswort, `6010:03` Betriebsart | Position roh `0`, Statuswort `0x0060`, Schleppfehler roh `0`, Betriebsart `8` |
 | 2 | `GVL_IO.udiStepper2Position` (`UDINT`), `GVL_IO.uiStepper2Statusword` (`UINT`), `GVL_IO.diStepper2FollowingError` (`DINT`) | `6110:01` Statuswort, `6110:03` Betriebsart | Position roh `0`, Statuswort `0x0060`, Schleppfehler roh `0`, Betriebsart `8` |
 
-Die SPS-Runtime veröffentlicht aktuell keine Stepper-Befehlssymbole. ADS-Statusabfragen an die dokumentierten NC-Ports `500` und `501` ergaben `0x6` (Ziel-Port nicht gefunden). Gemessen wurde ausschließlich lesend. [Beckhoff-ADS-Ports](https://infosys.beckhoff.com/content/1031/tc3_grundlagen/116159883.html)
+In dieser früheren CSP-Prüfung veröffentlichte die SPS-Runtime noch keine Stepper-Befehlssymbole. ADS-Statusabfragen an die NC-Ports `500` und `501` ergaben `0x6`. Der DMC-Nachtest steht unter der Windows-Rückmeldung. [Beckhoff-ADS-Ports](https://infosys.beckhoff.com/content/1031/tc3_grundlagen/116159883.html)
 
 ## Windows-Auftrag für die gemeinsame Schrittmotorsteuerung
 
@@ -50,27 +50,95 @@ Die beiden EL7062-Kanäle bilden für die Bedienung **einen Antrieb**. Sie erhal
 
 ## Offen auf Windows in TwinCAT
 
-1. **Vorhandenes Projekt öffnen.** In TwinCAT XAE `CX-4B91F8` als Ziel prüfen und im vorhandenen SPS-Projekt die Prozessabbilder `PlcTask Inputs` und `PlcTask Outputs` ansehen. Bestehende Verknüpfungen im Klemmenbaum prüfen und bereits vorhandene Signale in die Rückmeldung unten übernehmen. [Beckhoff-Ansicht für verknüpfte Variablen in Build 4024](https://infosys.beckhoff.com/content/1033/tc3_plc_intro/8119688587.html)
-2. **Digitalkanäle zuordnen.** Pro gewünschtem EL1014-Kanal eine SPS-Variable vom Typ `BOOL` als Eingang und pro gewünschtem EL2004-Kanal eine `BOOL`-Variable als Ausgang mit dem jeweiligen PDO verknüpfen. Wenn noch keine passenden Variablen existieren, eine GVL mit sprechenden Namen anlegen, etwa `GVL_IO.DI_1002_01` (`AT %I*`) und `GVL_IO.DO_1006_01` (`AT %Q*`). Je Klemme Adresse und Kanal im Projekt kontrollieren. [Beckhoff-Anleitung zum Verknüpfen von SPS-Variablen](https://infosys.beckhoff.com/content/1033/cx8180_hw/5115677067.html)
-3. **Weitere benötigte Kanäle ergänzen.** Den Typ aus der aktiven PDO-Darstellung übernehmen. Für die Analogkanäle ist `INT` der erwartete Typ für den 16-Bit-Rohwert. Für die EL7062 gilt der gemeinsame Steuerungsauftrag oben.
-4. **Projekt bauen und Ergebnis prüfen.** Die Verknüpfungen in TwinCAT kontrollieren. Für die Inbetriebnahme des neuen Stands die Aktivierung und den SPS-Start am Ziel mit dem Bediener abstimmen. Nach der Aktivierung den konkreten AMS-Port, die sichtbar gewordenen ADS-Symbole oder die Angaben aus **ADS Info** notieren. Ein beobachteter Wechsel eines bekannten Digitaleingangs eignet sich als erster Nachweis. Ausgangswerte für die Statusanzeige sind logische Werte aus dem Prozessabbild.
+1. **DMC-Antrieb in Betrieb nehmen.** Der Build und die aktive PDO-Zuordnung sind bestätigt. Die physischen Kanalrichtungen und die Motorparameter mit dem Bediener bestätigen. Aktuell meldet die Steuerung `bConfigured = FALSE`. [TwinCAT-DMC-Inbetriebnahme](https://infosys.beckhoff.com/content/1033/el7062/16497196939.html)
+2. **Zuordnung der Lichtschranken abschließen.** Je Lichtschranke einen Signalwechsel beobachten und den physischen Kanal dem vorhandenen `GVL_IO.DI_*`-Symbol zuordnen.
+3. **Fahrtest zurückmelden.** Den folgenden Ablauf verwenden und die Ergebnisse unter „Rückmeldung aus Windows“ eintragen.
 
-| EtherCAT-Adresse | Klemme | Kanäle für die Zuordnung |
-| --- | --- | --- |
-| `1002`, `1003` | EL1014 | Je 4 digitale Eingänge, Priorität für die nächste Prüfung |
-| `1006`, `1007` | EL2004 | Je 4 digitale Ausgänge, Status im Prozessabbild |
-| `1005` | EL3164 | 4 analoge Eingänge, zyklisches Abbild bei Bedarf |
-| `1004` | EL4102 | 2 analoge Ausgänge, Sollwerte im Prozessabbild bei Bedarf |
-| `1001` | EL7062 | Zwei Kanäle mit gemeinsamem Sollwert und Start/Stopp, Diagnose je Kanal |
+## Fahrtest der beiden Schrittmotoren
+
+**Lesender Vorabcheck, 09.12.2026 um 15:20 AWST.** Der CX9020 ist in `Run`, die EL7062 ist in DMC (`0x83`) und `MAIN.bBusValid` meldet `TRUE`. `GVL_STEPPER.bConfigured`, `bBothReady`, `bRunRequest` und `bBothStopped` melden `FALSE`. Die laufende SPS meldet `fMaxVelocity = 1000` Motor-U/min. Beide Richtungsparameter `GVL_DMC.cDirection1` und `cDirection2` sind `+1`. Beide Rampen betragen 250 Motor-U/min/s. Die physischen Kanalrichtungen und der gemeinsame Fahrablauf sind noch ungeprüft.
+
+1. **Reale Motoren zuordnen.** Die tatsächlich an EL7062-Kanal 1 und 2 angeschlossenen Motoren und deren Parameter in XAE mit dem Bediener abgleichen. Das V28-CAD führt an der fernen unteren Walze `Motor42BL40` als Referenz. Unter der Bezeichnung 42BL40 gibt es auch dreiphasige BLDC-Motoren. Am Typenschild oder anhand der realen Verdrahtung klären, welches Modell eingebaut ist. Die EL7062 unterstützt zweiphasige Schrittmotoren. Wenn tatsächlich ein BLDC an ihr angeschlossen ist, den betroffenen Anschluss vor dem Fahrtest klären. [Beckhoff zu den unterstützten Motoren](https://infosys.beckhoff.com/content/1033/el7062/16284010123.html) · [42BL40-Herstellerbeispiel](https://zjdzmotor.com/en/product_details.html?id=310)
+2. **Trace vorbereiten.** In XAE das Ziel `CX-4B91F8` und SPS-Port `851` wählen. Die Signale in der Tabelle unten mit der Task-Abtastzeit von `PlcTask` (10 ms) auf einer gemeinsamen Zeitachse aufzeichnen. Bei einer Start- oder Stoppflanke die beiden Bausteine direkt vergleichen. [Beckhoff zur Scope-ADS-Abtastung](https://infosys.beckhoff.com/content/1033/te13xx_tc3_scopeview/10380004619.html)
+3. **Antrieb für den Test bereitstellen.** Bei `bRunRequest = FALSE` die bestätigten Motorparameter und Kanalrichtungen im XAE-Projekt übernehmen. `GVL_DMC.cMotionConfigured` im Projekt auf `TRUE` setzen und den Stand mit dem Bediener auf dem CX9020 laden. Vor der Startflanke online prüfen, dass `bConfigured` und `bBothReady` auf `TRUE` stehen. Bei fehlender Bereitschaft oder einem Kanalfehler den gemeldeten Zustand und beide Fehlernummern aufnehmen.
+4. **Kurzen gemeinsamen Lauf prüfen.** In der XAE-Onlineansicht bei `bRunRequest = FALSE` den vor Ort vereinbarten niedrigen Sollwert in `GVL_STEPPER.fVelocitySetpoint` schreiben, zum Beispiel `+30` Motor-U/min. Den akzeptierten Betrag an `fMaxVelocity` prüfen. Mit **Write values** `GVL_STEPPER.bRunRequest` auf `TRUE` schreiben. Beide Motoren sollen gemeinsam in Förderrichtung anlaufen. Zum gemeinsamen Halt `bRunRequest = FALSE` schreiben und `bBothStopped = TRUE` sowie den tatsächlichen Stillstand beider Motoren prüfen. Bei unerwarteter Bewegung den Lauf direkt beenden. [Beckhoff zu Write values](https://infosys.beckhoff.com/content/1033/tc3_plc_intro/2531621771.html)
+5. **Ergebnis zurückmelden.** Im Trace müssen die beiden Startflanken und die beiden Haltflanken jeweils im selben SPS-Zyklus liegen. Beide Fahrbausteine müssen denselben Geschwindigkeitssollwert erhalten. Bei einer Ablehnung oder Störung den Fehler und den Halt des anderen Kanals auswerten. Ein erneuter Lauf braucht eine neue steigende Flanke. Trace, Test-Sollwert, Zuordnung und Drehrichtung je Kanal, beobachteten Start und Halt sowie Fehlernummern im Windows-Abschnitt festhalten. Den Versuch mit `bRunRequest = FALSE` und beiden Motoren im Stillstand abschließen.
+
+| Trace | Symbole auf Port `851` |
+| --- | --- |
+| Bedienanforderung und Sollwert | `bRunRequest`, `fVelocitySetpoint`, `fAppliedVelocity` unter `GVL_STEPPER` |
+| Start beider Bausteine | `MAIN.bStartBoth`, `MAIN.fbMove1.Execute`, `MAIN.fbMove2.Execute`, `MAIN.fbMove1.Velocity`, `MAIN.fbMove2.Velocity` |
+| Stopp beider Bausteine | `MAIN.bHaltBoth`, `MAIN.fbHalt1.Execute`, `MAIN.fbHalt2.Execute`, `MAIN.bAtRest1`, `MAIN.bAtRest2` |
+| Gemeinsame Rückmeldung und Fehler | `bBothReady`, `bBothRunning`, `bBothStopped`, `bStartRejected`, `bChannel1Error`, `bChannel2Error`, `nChannel1ErrorId`, `nChannel2ErrorId` unter `GVL_STEPPER` |
 
 ## Rückmeldung aus Windows
 
-Hier nach einer Änderung Datum, Projektstand, Aktivierungszustand und die bestätigte Zuordnung eintragen. Für ein Symbol genügt der vollständige ADS-Name. Beim direkten Zugriff `IGrp` und `IOffs` aus **ADS Info** übernehmen.
+### Prüfung am 09.12.2026 unter Windows
+
+Geprüft wurde `BiBaZuMiniTest2/BiBaZuMiniTest.sln` mit XAE `3.1.4024.79`, Projektplattform `TwinCAT CE7 (ARMV7)` und SPS-Projekt `Untitled1`. Das vorhandene Projekt ließ sich lokal ohne SPS-Compilerfehler bauen. Der CX9020 lief mit Runtime `3.1.4024.65` und SPS-Port `851` im Zustand `Run`.
+
+Alle aufgeführten Verknüpfungen stammen aus der Projektdatei. Die 26 ADS-Werte wurden um 06:18:17 Uhr (UTC+01:00) direkt am CX9020 gelesen. Die zwei Lichtschranken sind erst nach einem beobachteten Signalwechsel einzelnen physischen Kanälen zuzuordnen. Die Ausgangswerte sind Abbilder der SPS und kein Nachweis einer Betätigung. Für diese Prüfung wurden ausschließlich Lesezugriffe ausgeführt.
+
+Die EL7062 an Adresse `1001` meldete per CoE Hardware `03`, Firmware `02` und Revision `0x00100000`. Beide Kanäle meldeten Betriebsart `8` und Statuswort `0x0060`. Im Projekt gibt es eine `PlcTask` mit 10 ms und keine NC-Task. Online waren `TC1000`, `TC1100` und `TC1200` sichtbar. Die NC-Ports `500` und `501` meldeten ADS-Fehler `0x6`. Für eine Umsetzung ohne NC kommt `Tc3_DriveMotionControl` infrage. Version `3.0.16.0` ist in XAE installiert. Der vorhandene CSP-PDO-Satz müsste dafür auf die DMC-Konfiguration umgestellt und beide Kanäle passend zur Mechanik parametriert werden. Die SPS- und Achskonfiguration für die gemeinsame Schrittmotorsteuerung wartet auf die Freigabe des geänderten Arbeitsumfangs. [Beckhoff zu DMC-PDO-Sätzen und Firmware](https://infosys.beckhoff.com/content/1033/el7062/16495250059.html) · [Beckhoff zur DMC-Inbetriebnahme](https://infosys.beckhoff.com/content/1033/el7062/16497196939.html)
 
 | Klemme | Kanal und PDO | Richtung | Typ | AMS-Port | ADS-Symbol oder `IGrp` und `IOffs` | Nachweis |
 | --- | --- | --- | --- | --- | --- | --- |
-|  |  |  |  |  |  |  |
+| Device 1 (EtherCAT) | Master-Prozessabbild, «Inputs / SlaveCount» | Eingang | `UINT` | `851` | `MAIN.EtherCATSlaveCount` | ADS `7` |
+| `1001` EL7062 | «FB Position Channel 1 / Position» `0x1A00`, `0x6000:11` | Eingang | `UDINT` | `851` | `GVL_IO.udiStepper1Position` | ADS `0` |
+| `1001` EL7062 | «DRV Statusword Channel 1 / Statusword» `0x1A01`, `0x6010:01` | Eingang | `UINT` | `851` | `GVL_IO.uiStepper1Statusword` | ADS `0x0060` |
+| `1001` EL7062 | «DRV Following error actual value Channel 1 / Following error actual value» `0x1A06`, `0x6010:06` | Eingang | `DINT` | `851` | `GVL_IO.diStepper1FollowingError` | ADS `0` |
+| `1001` EL7062 | «FB Position Channel 2 / Position» `0x1A80`, `0x6100:11` | Eingang | `UDINT` | `851` | `GVL_IO.udiStepper2Position` | ADS `0` |
+| `1001` EL7062 | «DRV Statusword Channel 2 / Statusword» `0x1A81`, `0x6110:01` | Eingang | `UINT` | `851` | `GVL_IO.uiStepper2Statusword` | ADS `0x0060` |
+| `1001` EL7062 | «DRV Following error actual value Channel 2 / Following error actual value» `0x1A86`, `0x6110:06` | Eingang | `DINT` | `851` | `GVL_IO.diStepper2FollowingError` | ADS `0` |
+| `1002` EL1014 | «Channel 1 / Input» `0x1A00`, `0x6000:01` | Eingang | `BOOL` | `851` | `GVL_IO.DI_1002_01` | ADS `FALSE` |
+| `1002` EL1014 | «Channel 2 / Input» `0x1A01`, `0x6010:01` | Eingang | `BOOL` | `851` | `GVL_IO.DI_1002_02` | ADS `FALSE` |
+| `1002` EL1014 | «Channel 3 / Input» `0x1A02`, `0x6020:01` | Eingang | `BOOL` | `851` | `GVL_IO.DI_1002_03` | ADS `FALSE` |
+| `1002` EL1014 | «Channel 4 / Input» `0x1A03`, `0x6030:01` | Eingang | `BOOL` | `851` | `GVL_IO.DI_1002_04` | ADS `FALSE` |
+| `1002` EL1014 | Klemmenstatus, «WcState / WcState» | Eingang | `BOOL` | `851` | `MAIN.WcState` | ADS `FALSE` |
+| `1003` EL1014 | «Channel 1 / Input» `0x1A00`, `0x6000:01` | Eingang | `BOOL` | `851` | `GVL_IO.DI_1003_01` | ADS `FALSE` |
+| `1003` EL1014 | «Channel 2 / Input» `0x1A01`, `0x6010:01` | Eingang | `BOOL` | `851` | `GVL_IO.DI_1003_02` | ADS `FALSE` |
+| `1003` EL1014 | «Channel 3 / Input» `0x1A02`, `0x6020:01` | Eingang | `BOOL` | `851` | `GVL_IO.DI_1003_03` | ADS `FALSE` |
+| `1003` EL1014 | «Channel 4 / Input» `0x1A03`, `0x6030:01` | Eingang | `BOOL` | `851` | `GVL_IO.DI_1003_04` | ADS `FALSE` |
+| `1004` EL4102 | «Channel 1 / Output» `0x1600`, `0x6411:01` | Ausgang | `INT` | `851` | `GVL_IO.iSetRegulatorPressure` | ADS `0` |
+| `1005` EL3164 | «AI Standard Channel 1 / Value» `0x1A00`, `0x6000:11` | Eingang | `INT` | `851` | `GVL_IO.iReadNozzlePressure` | ADS `44` |
+| `1005` EL3164 | «AI Standard Channel 2 / Value» `0x1A02`, `0x6010:11` | Eingang | `INT` | `851` | `GVL_IO.iReadNozzleFlow` | ADS `3307` |
+| `1005` EL3164 | «AI Standard Channel 3 / Value» `0x1A04`, `0x6020:11` | Eingang | `INT` | `851` | `GVL_IO.iReadRegulatorFeedback` | ADS `156` |
+| `1006` EL2004 | «Channel 1 / Output» `0x1600`, `0x7000:01` | Ausgang | `BOOL` | `851` | `GVL_IO.bSetNozzleOn1` | ADS `FALSE` |
+| `1006` EL2004 | «Channel 2 / Output» `0x1601`, `0x7010:01` | Ausgang | `BOOL` | `851` | `GVL_IO.bSetNozzleOn2` | ADS `FALSE` |
+| `1006` EL2004 | «Channel 3 / Output» `0x1602`, `0x7020:01` | Ausgang | `BOOL` | `851` | `GVL_IO.bSetNozzleOn3` | ADS `FALSE` |
+| `1006` EL2004 | «Channel 4 / Output» `0x1603`, `0x7030:01` | Ausgang | `BOOL` | `851` | `GVL_IO.bSetNozzleOn4` | ADS `FALSE` |
+| `1007` EL2004 | «Channel 1 / Output» `0x1600`, `0x7000:01` | Ausgang | `BOOL` | `851` | `GVL_IO.bSetNozzleOn5` | ADS `FALSE` |
+| `1007` EL2004 | «Channel 2 / Output» `0x1601`, `0x7010:01` | Ausgang | `BOOL` | `851` | `GVL_IO.bSetNozzleOn6` | ADS `FALSE` |
 
-## Danach auf dem ROSmini
+## ROSmini und Kamera-Laptop
 
-Die gemeldeten Signale über ADS lesend prüfen. Bestätigte Zuordnungen in `~/.config/minibazuuwa-dashboard/source.toml` ergänzen, den Statusdienst neu laden und die Anzeige auf dem Kamera-Laptop prüfen. Sobald die gemeinsame Schrittmotor-Schnittstelle aus Windows bestätigt ist, verwendet die lokale Bedienansicht einen Sollwert und eine gemeinsame Start-/Stopp-Bedienung mit Rückmeldung für beide Kanäle. [Hinweise zur Dashboard-Konfiguration](README.md#ea-status-auf-dem-kamera-laptop)
+- ROSmini hat die 26 Windows-Einträge am 09.12.2026 mit der ADS-Symboltabelle auf AMS-Port `851` abgeglichen. Namen, Typen und Richtungen stimmen vollständig überein. Alle 26 Werte ließen sich lesen. Die physische PDO-Zuordnung stammt aus der unter Windows geprüften Projektdatei.
+- Das Kamera-Dashboard lieferte um 14:29:26 AWST alle 26 Werte und sieben EtherCAT-Klemmen in `Operational`. Die aktive Dashboard-Konfiguration enthält alle 26 SPS-Signale. [Dashboard per LAN](http://169.254.171.85:8767/)
+- Beim früheren CSP-Nachtest meldeten beide Kanäle das Statuswort `0x0060`. Die NC-Ports `500/501` sowie die zusätzlich geprüften SPS-Ports `852–854` meldeten `0x6` (Ziel-Port nicht gefunden). Port `851` zeigte zu diesem Zeitpunkt die bisherigen 26 Symbole. [Beckhoff-ADS-Fehlercodes](https://infosys.beckhoff.com/content/1031/tcplclib_tc2_system/374277003.html)
+
+### DMC-Build und aktiver Stand, 09.12.2026
+
+Windows meldete einen erfolgreichen Build von `BiBaZuMiniTest2/BiBaZuMiniTest.sln` mit XAE `4024.79` für **Release | TwinCAT CE7 (ARMV7)**. Die 10-ms-`PlcTask` verwendet `Tc3_DriveMotionControl 3.0.16.0` ohne NC. XAE bestätigte zwölf neue und 26 bestehende Verknüpfungen.
+
+| Kanal | SPS-Referenz | DMC-PDO Eingang | DMC-PDO Ausgang |
+| --- | --- | --- | --- |
+| 1 | `GVL_DMC.Axis1` | `0x1A60`, 512 Bit | `0x1660`, 320 Bit |
+| 2 | `GVL_DMC.Axis2` | `0x1AE0`, 512 Bit | `0x16E0`, 320 Bit |
+
+Der ROSmini-Nachtest bestätigte beide Kanäle in DMC (`0x83`) und die EL7062 in `Operational`. CoE meldete auf `1C12` die beiden DMC-Ausgangs-PDOs und auf `1C13` beide DMC-Eingangs-PDOs sowie `0x1A00/01/06` und `0x1A80/81/86` weiter für die bisherigen Diagnosen. `MAIN.WcState = FALSE` und die SPS auf AMS-Port `851` ist in `Run`. [Beckhoff-PDO-Verzeichnis](https://infosys.beckhoff.com/content/1033/el7062/16882969995.html)
+
+| ADS-Symbole unter `GVL_STEPPER` | Typ | Funktion und Live-Befund |
+| --- | --- | --- |
+| `fVelocitySetpoint`, `bRunRequest` | `LREAL`, `BOOL` | Gemeinsamer Sollwert mit Vorzeichen in Motor-U/min und gemeinsamer Start/Stopp. Sollwert `0`, Anforderung `FALSE`. |
+| `fAppliedVelocity`, `fMaxVelocity` | `LREAL` | Übernommener Sollwert `0`, aktuelle Obergrenze `1000 U/min`. |
+| `bConfigured`, `bBothReady`, `bBothRunning`, `bBothStopped` | `BOOL` | Inbetriebnahmestand, gemeinsame Bereitschaft, gemeinsamer Lauf und bestätigter Stillstand. Alle vier `FALSE`. |
+| `bStartRejected`, `bChannel1Error`, `bChannel2Error` | `BOOL` | Startablehnung und Fehler je Kanal. Alle `FALSE`. |
+| `nChannel1ErrorId`, `nChannel2ErrorId` | `UDINT` | Beide Fehlernummern `0`. |
+
+Die Windows-Logik übernimmt den Sollwert beim Start und verwendet für beide Motoren 250 U/min/s zum Beschleunigen und Bremsen. Aus dem Windows-Bericht stammt eine geplante Obergrenze von 1600 U/min. Die tatsächlich gelesenen CoE-Nenndrehzahlen `8011:2E` und `8111:2E` betragen je 1000 U/min. `GVL_DMC.cMotionConfigured` ist `FALSE`. Für den Fahrnachweis stehen `MAIN.bStartBoth`, `MAIN.bHaltBoth` und `GVL_STEPPER.fAppliedVelocity` im Trace zur Verfügung. Die Live-Prüfung war lesend. [Beckhoff zur Nenndrehzahl](https://infosys.beckhoff.com/content/1033/el7062/16576158091.html)
+
+Anwendungsvariablen für die Rubrik **PLC signals** gehören in `plc-signals.toml`. `source.toml` enthält Zuordnungen für die Klemmenübersicht. [Hinweise zur Dashboard-Konfiguration](README.md#ea-status-auf-dem-kamera-laptop)
+
+### Plant Overview
+
+Die 3D-Übersicht verwendet die sechs bestehenden Nozzle-Befehlssymbole. Für beide Lichtschranken noch das SPS-Symbol samt Logikpegel bei unterbrochenem Strahl ermitteln und `SICK_GTE6_Left` beziehungsweise `SICK_GTE6_Right` zuordnen. Die Walzenanzeige liest `GVL_STEPPER.bConfigured`, `GVL_STEPPER.bBothRunning` und `GVL_STEPPER.bBothStopped`. Die Animation folgt dem gemeinsamen Laufstatus. Den noch nicht freigegebenen Konfigurationsstand zeigt sie als **Not commissioned** an. [Plant Overview](http://169.254.171.85:8767/overview)
