@@ -1,0 +1,7 @@
+{
+  "sensors": {
+    "SICK_GTE6_Left": {"symbol": null, "blockedWhen": true},
+    "SICK_GTE6_Right": {"symbol": null, "blockedWhen": true}
+  },
+  "motionSymbol": null
+}

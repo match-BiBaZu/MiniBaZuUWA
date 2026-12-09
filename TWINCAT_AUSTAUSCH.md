@@ -100,3 +100,7 @@ Die EL7062 an Adresse `1001` meldete per CoE Hardware `03`, Firmware `02` und Re
 - Der lesende ROSmini-Nachtest bestätigte an der EL7062 für beide Kanäle erneut CSP und Statuswort `0x0060`. Die NC-Ports `500/501` sowie die zusätzlich geprüften SPS-Ports `852–854` meldeten `0x6` (Ziel-Port nicht gefunden). Die gemeinsame Befehlsschnittstelle erschien auf Port `851` bisher nicht. [Beckhoff-ADS-Fehlercodes](https://infosys.beckhoff.com/content/1031/tcplclib_tc2_system/374277003.html)
 
 Neue ADS-Symbole nach Bereitstellung lesend prüfen. Anwendungsvariablen für die Rubrik **PLC signals** gehören in `plc-signals.toml`. `source.toml` enthält Zuordnungen für die Klemmenübersicht. Sobald die gemeinsame Schrittmotor-Schnittstelle bestätigt ist, verwendet die lokale Bedienansicht einen Sollwert sowie gemeinsamen Start und Stopp mit Rückmeldung für beide Kanäle. [Hinweise zur Dashboard-Konfiguration](README.md#ea-status-auf-dem-kamera-laptop)
+
+### Plant Overview
+
+Die 3D-Übersicht verwendet die sechs bestehenden Nozzle-Befehlssymbole. Für beide Lichtschranken noch das SPS-Symbol samt Logikpegel bei unterbrochenem Strahl ermitteln und `SICK_GTE6_Left` beziehungsweise `SICK_GTE6_Right` zuordnen. Für die Walzenanimation wird eine lesbare gemeinsame Bewegungsrückmeldung (`BOOL`) aus der Antriebssteuerung benötigt. Das tatsächliche ADS-Symbol und seine Semantik bei der Windows-Rückmeldung eintragen. Die Übersicht zeigt fehlende Rückmeldungen an und kann ihre Effekte mit simulierten Daten darstellen. [Plant Overview](http://169.254.171.85:8767/overview)

@@ -21,6 +21,16 @@ ASSETS = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/dashboard.css": ("dashboard.css", "text/css; charset=utf-8"),
     "/dashboard.js": ("dashboard.js", "text/javascript; charset=utf-8"),
+    "/status.js": ("status.js", "text/javascript; charset=utf-8"),
+    "/overview": ("plant/index.html", "text/html; charset=utf-8"),
+    "/overview/": ("plant/index.html", "text/html; charset=utf-8"),
+    "/plant/overview.css": ("plant/overview.css", "text/css; charset=utf-8"),
+    "/plant/overview.js": ("plant/overview.js", "text/javascript; charset=utf-8"),
+    "/plant/signals.json": ("plant/signals.json", "application/json; charset=utf-8"),
+    "/plant/geometry.json": ("plant/assets/geometry.json", "application/json; charset=utf-8"),
+    "/plant/conveyor.glb": ("plant/assets/conveyor.glb", "model/gltf-binary"),
+    "/plant/scene.bundle.js": ("plant/assets/scene.bundle.js", "text/javascript; charset=utf-8"),
+    "/plant/three-LICENSE": ("plant/assets/three-LICENSE", "text/plain; charset=utf-8"),
 }
 SIGNAL_TYPES = {"bool", "i8", "u8", "i16", "u16", "i32", "u32", "f32", "f64"}
 WRITE_TYPES = {"bool", "i16"}
@@ -296,7 +306,12 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(200 if snapshot["state"] == "online" else 503, snapshot)
         elif self.server.serve_page and path in ASSETS:
             filename, content_type = ASSETS[path]
-            self.send_content(200, content_type, (WEB_ROOT / filename).read_bytes())
+            try:
+                body = (WEB_ROOT / filename).read_bytes()
+            except FileNotFoundError:
+                self.send_error(404)
+            else:
+                self.send_content(200, content_type, body)
         else:
             self.send_error(404)
 

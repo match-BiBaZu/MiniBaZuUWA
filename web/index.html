@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark light">
   <title>CX9020 I/O status</title>
   <link rel="stylesheet" href="/dashboard.css">
-  <script src="/dashboard.js" defer></script>
+  <script type="module" src="/dashboard.js"></script>
 </head>
 <body>
   <main>
@@ -16,6 +16,7 @@
         <h1>CX9020 I/O status</h1>
       </div>
       <div class="connection">
+        <a class="control-link" href="/overview">Plant Overview</a>
         <span id="connection" class="pill waiting" role="status">Connecting</span>
         <time id="timestamp"></time>
       </div>

@@ -77,6 +77,22 @@ def serve(source, web=False, writer=None):
 
 
 class DashboardTest(unittest.TestCase):
+    def test_plant_overview_is_served_with_read_only_signal_defaults(self):
+        source = FixedSource({"state": "online", "masters": []})
+        with serve(source, web=True) as url:
+            with urlopen(url, timeout=2) as response:
+                self.assertIn(b'href="/overview"', response.read())
+            with urlopen(url + "/overview", timeout=2) as response:
+                self.assertIn(b"Valve commands", response.read())
+            with urlopen(url + "/plant/signals.json", timeout=2) as response:
+                config = json.load(response)
+            self.assertIsNone(config["motionSymbol"])
+            self.assertTrue(all(sensor["symbol"] is None for sensor in config["sensors"].values()))
+            with self.assertRaises(HTTPError) as exception:
+                urlopen(Request(url + "/overview", data=b"{}", method="POST"), timeout=2)
+            with exception.exception as response:
+                self.assertEqual(response.code, 404)
+
     def test_native_values_and_mapped_output_status(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "test.toml"

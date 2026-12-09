@@ -1,0 +1,13 @@
+{
+  "name": "minibazuuwa-plant-overview",
+  "private": true,
+  "scripts": {
+    "build": "esbuild scene.js --bundle --minify --format=esm --outfile=assets/scene.bundle.js && cp node_modules/three/LICENSE assets/three-LICENSE"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.3"
+  }
+}

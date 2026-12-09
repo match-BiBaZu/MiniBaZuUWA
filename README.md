@@ -100,3 +100,25 @@ systemctl --user enable --now minibazuuwa-io-dashboard.service
 ```
 
 Die Seite ist am [Kamera-Laptop auf Port 8767](http://MiniDashasMiniBazuBook.isolated.uwa.edu.au:8767/) erreichbar. Auf dem Laptop selbst funktioniert `http://localhost:8767/`. Der Quellstatus liegt beim ROSmini auf Port 8766 unter `/api/status`.
+
+## Plant Overview
+
+Die Seite [Plant Overview](http://169.254.171.85:8767/overview) visualisiert die Förderanlage in der V28-Home-Stellung. **Live** zeigt den SPS-Stand an. **Demo** bietet pro ausgewählter Komponente eine Aktion im Browser. Klicks auf Sensoren oder Rollen im Modell und auf Einträge in der Seitenleiste öffnen das jeweilige Signaldetail. Die sechs Ventilsymbole zeigen in Live die vorhandenen SPS-Ausgangsbefehle. Die Strahlen und die Walzengeschwindigkeit sind schematisch.
+
+### Modell exportieren und installieren
+
+Die V28-STEP-Datei stammt aus `BiBaZu_Conveyor_V28_SensorsIntegrated`. Der Export verwendet Python mit CadQuery-OCP `8.0.1.1.0`, im UWA-Workspace unter `.venvs/oak-model` verfügbar. Three.js und esbuild sind im Lockfile von `web/plant` versioniert. Der Build ist auf dem Entwicklungsrechner auszuführen. Die Browser laden sämtliche Dateien vom Dashboard-Server.
+
+```bash
+cad_python=~/UWA_ws/.venvs/oak-model/bin/python
+model=~/Downloads/BiBaZu_Conveyor_V28_SensorsIntegrated/V28_Conveyor_Home.step
+"$cad_python" tools/export_plant.py "$model" web/plant/assets
+npm --prefix web/plant ci --ignore-scripts
+npm --prefix web/plant run build
+```
+
+Zusätzlich zu den Dashboard-Dateien `web/status.js` sowie `web/plant/{index.html,overview.css,overview.js}` und `web/plant/assets/{conveyor.glb,geometry.json,scene.bundle.js,three-LICENSE}` in dieselbe Verzeichnisstruktur unter `~/.local/share/minibazuuwa-dashboard/` kopieren. `web/plant/signals.json` bei der Erstinstallation ergänzen. Bei Updates eine vorhandene Anlagenzuordnung erhalten. Den zuständigen Benutzer-Dienst nach der Installation neu starten. Die generierten Modell- und Build-Dateien werden lokal installiert.
+
+### Live-Signale zuordnen
+
+Je Lichtschranke unter dem CAD-Namen in `plant/signals.json` das bestätigte SPS-Symbol und mit `blockedWhen` den SPS-Wert für einen unterbrochenen Strahl angeben. Falls TwinCAT die gemeinsame Bewegungsrückmeldung veröffentlicht, diese als lesbares `bool` in die Eingänge der installierten `plc-signals.toml` aufnehmen und den gleichen Namen als `motionSymbol` setzen. Der Bildschirm kann vor der Zuordnung in **Demo** geprüft werden.

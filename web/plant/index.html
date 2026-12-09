@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Plant Overview · MiniBaZuUWA</title>
+  <link rel="stylesheet" href="/dashboard.css">
+  <link rel="stylesheet" href="/plant/overview.css">
+  <script type="module" src="/plant/overview.js"></script>
+</head>
+<body>
+  <main class="plant">
+    <header class="plant-header">
+      <div>
+        <nav class="plant-nav" aria-label="Dashboard">
+          <a href="/">I/O dashboard</a>
+          <span aria-current="page">Plant Overview</span>
+        </nav>
+        <h1>Plant Overview</h1>
+      </div>
+      <div class="plant-mode">
+        <div class="plant-live" id="plant-live">
+          <span class="pill waiting" id="plant-connection" role="status">Connecting</span>
+          <time id="plant-timestamp"></time>
+        </div>
+        <div class="mode-switch" role="group" aria-label="View mode">
+          <button type="button" id="mode-live" aria-pressed="true">Live</button>
+          <button type="button" id="mode-demo" aria-pressed="false">Demo</button>
+        </div>
+      </div>
+    </header>
+
+    <p class="notice" id="plant-message" role="status" hidden></p>
+
+    <div class="plant-layout">
+      <section class="plant-stage" aria-label="Conveyor model">
+        <div id="plant-viewport" class="plant-viewport"></div>
+        <header class="stage-header">
+          <div>
+            <h2>MiniBaZu conveyor</h2>
+            <p>V28 · Home</p>
+          </div>
+          <button class="stage-button" type="button" id="reset-view" disabled>Reset view</button>
+        </header>
+        <p class="model-status" id="model-status" role="status">Loading 3D model…</p>
+        <footer class="stage-footer" id="stage-help" hidden>
+          <span>Drag to orbit · Scroll or pinch to zoom</span>
+          <div class="beam-legend" aria-label="Beam colors">
+            <span><i class="clear-beam"></i>Clear</span>
+            <span><i class="blocked-beam"></i>Blocked</span>
+          </div>
+        </footer>
+      </section>
+
+      <aside class="plant-sidebar" aria-label="Components and signal details">
+        <section class="plant-card">
+          <h2>Photoelectric sensors</h2>
+          <div class="component-list" id="sensor-list"></div>
+        </section>
+        <section class="plant-card">
+          <h2>Conveyor drive</h2>
+          <div class="component-list" id="drive-list"></div>
+        </section>
+        <section class="plant-card">
+          <h2>Valve commands</h2>
+          <div class="valve-grid" id="valve-list"></div>
+        </section>
+        <section class="plant-card plant-detail" aria-labelledby="detail-heading">
+          <h2 id="detail-heading"></h2>
+          <p id="detail-state"></p>
+          <p id="detail-signal"></p>
+          <button type="button" class="stage-button demo-action" id="demo-action" hidden></button>
+        </section>
+      </aside>
+    </div>
+    <noscript><p>Enable JavaScript to display the model and signal states.</p></noscript>
+  </main>
+</body>
+</html>

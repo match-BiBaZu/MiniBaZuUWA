@@ -1,2 +1,4 @@
 /build*/
 __pycache__/
+/web/plant/node_modules/
+/web/plant/assets/
