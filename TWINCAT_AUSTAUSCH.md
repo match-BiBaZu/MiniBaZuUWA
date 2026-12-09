@@ -1,0 +1,42 @@
+# TwinCAT-Austausch zwischen Windows und ROSmini
+
+**Stand 09.12.2026.** Diese Datei ist die gemeinsame Übergabe für den CX9020. Beide Systeme pflegen hier den aktuellen Stand, die nächsten Schritte und die überprüften Ergebnisse.
+
+## Bestätigter Stand
+
+| Merkmal | Ergebnis |
+| --- | --- |
+| Zielsystem | `CX-4B91F8`, IP `10.77.18.2`, AMS Net ID `5.75.145.248.1.1` |
+| TwinCAT auf dem CX9020 | TwinCAT 3.1, Build-Reihe `4024` |
+| SPS-Runtime | AMS-Port `851`, Zustand `Run` |
+| EtherCAT | Master `5.75.145.248.2.1`, sieben Klemmen in `Operational` |
+| Live per ADS gelesen | `MAIN.EtherCATSlaveCount = 7`, `MAIN.WcState = FALSE` |
+| Windows-Arbeit offen | In der am 09.12. gelesenen SPS-Symboltabelle erscheinen im E/A-Prozessabbild nur die beiden Diagnosesymbole. Die einzelnen Kanäle und ihre Verknüpfungen sind für den ROSmini noch nicht bestätigt. |
+| Dashboard | Zeigt Bus- und Linkstatus, vier EL3164-ADC-Rohwerte und zwei EL4102-DAC-Rohwerte. [Dashboard per LAN](http://169.254.171.85:8767/) |
+
+## Offen auf Windows in TwinCAT
+
+1. **Vorhandenes Projekt öffnen.** In TwinCAT XAE `CX-4B91F8` als Ziel prüfen und im vorhandenen SPS-Projekt die Prozessabbilder `PlcTask Inputs` und `PlcTask Outputs` ansehen. Bestehende Verknüpfungen im Klemmenbaum prüfen und bereits vorhandene Signale in die Rückmeldung unten übernehmen. [Beckhoff-Ansicht für verknüpfte Variablen in Build 4024](https://infosys.beckhoff.com/content/1033/tc3_plc_intro/8119688587.html)
+2. **Digitalkanäle zuordnen.** Pro gewünschtem EL1014-Kanal eine SPS-Variable vom Typ `BOOL` als Eingang und pro gewünschtem EL2004-Kanal eine `BOOL`-Variable als Ausgang mit dem jeweiligen PDO verknüpfen. Wenn noch keine passenden Variablen existieren, eine GVL mit sprechenden Namen anlegen, etwa `GVL_IO.DI_1002_01` (`AT %I*`) und `GVL_IO.DO_1006_01` (`AT %Q*`). Je Klemme Adresse und Kanal im Projekt kontrollieren. [Beckhoff-Anleitung zum Verknüpfen von SPS-Variablen](https://infosys.beckhoff.com/content/1033/cx8180_hw/5115677067.html)
+3. **Weitere benötigte Kanäle ergänzen.** Den Typ aus der aktiven PDO-Darstellung übernehmen. Für die Analogkanäle ist `INT` der erwartete Typ für den 16-Bit-Rohwert. Die EL7062-Statuswerte richten sich nach dem im Projekt gewählten PDO-Profil. Den gewünschten Status oder Istwert konkret benennen, bevor er in die Zuordnung aufgenommen wird.
+4. **Projekt bauen und Ergebnis prüfen.** Die Verknüpfungen in TwinCAT kontrollieren. Für die Inbetriebnahme des neuen Stands die Aktivierung und den SPS-Start am Ziel mit dem Bediener abstimmen. Nach der Aktivierung den konkreten AMS-Port, die sichtbar gewordenen ADS-Symbole oder die Angaben aus **ADS Info** notieren. Ein beobachteter Wechsel eines bekannten Digitaleingangs eignet sich als erster Nachweis. Ausgangswerte für die Statusanzeige sind logische Werte aus dem Prozessabbild.
+
+| EtherCAT-Adresse | Klemme | Kanäle für die Zuordnung |
+| --- | --- | --- |
+| `1002`, `1003` | EL1014 | Je 4 digitale Eingänge, Priorität für die nächste Prüfung |
+| `1006`, `1007` | EL2004 | Je 4 digitale Ausgänge, Status im Prozessabbild |
+| `1005` | EL3164 | 4 analoge Eingänge, zyklisches Abbild bei Bedarf |
+| `1004` | EL4102 | 2 analoge Ausgänge, Sollwerte im Prozessabbild bei Bedarf |
+| `1001` | EL7062 | Diagnose- und Istwerte nach aktivem PDO-Profil |
+
+## Rückmeldung aus Windows
+
+Hier nach einer Änderung Datum, Projektstand, Aktivierungszustand und die bestätigte Zuordnung eintragen. Für ein Symbol genügt der vollständige ADS-Name. Beim direkten Zugriff `IGrp` und `IOffs` aus **ADS Info** übernehmen.
+
+| Klemme | Kanal und PDO | Richtung | Typ | AMS-Port | ADS-Symbol oder `IGrp` und `IOffs` | Nachweis |
+| --- | --- | --- | --- | --- | --- | --- |
+|  |  |  |  |  |  |  |
+
+## Danach auf dem ROSmini
+
+Die gemeldeten Signale über ADS lesend prüfen. Bestätigte Zuordnungen in `~/.config/minibazuuwa-dashboard/source.toml` ergänzen, den Statusdienst neu laden und die Anzeige auf dem Kamera-Laptop prüfen. [Hinweise zur Dashboard-Konfiguration](README.md#ea-status-auf-dem-kamera-laptop)
