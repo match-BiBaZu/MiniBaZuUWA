@@ -12,7 +12,7 @@
 | EtherCAT | Master `5.75.145.248.2.1`, sieben Klemmen in `Operational` |
 | Live per ADS gelesen | 26 Anwendungssymbole im `Run`. `MAIN.EtherCATSlaveCount = 7` und `MAIN.WcState = FALSE`. |
 | Schreiben | Der Integrationstest schreibt `BOOL` und `INT` im ADS-Simulator und liest beide zurück. Ein Schreibtest am CX9020 steht aus. |
-| Windows-Arbeit | Die 26 bestehenden SPS-Symbole sind mit der Projektdatei abgeglichen. Die gemeinsame DMC-Steuerung ist gebaut und am CX9020 geladen. Die Achsfreigabe und der Fahrtest stehen aus. |
+| Windows-Arbeit | Die 26 bestehenden SPS-Symbole sind mit der Projektdatei abgeglichen. Die DMC-Steuerung ist am CX9020 geladen und meldet online beide Achsen bereit. Projektfreigabe und Fahrtest sind noch abzugleichen. |
 | Dashboard | Zeigt Bus- und Linkstatus, vier EL3164-ADC-Rohwerte, zwei EL4102-DAC-Rohwerte und alle 26 SPS-Variablen. Bei kurzen Aussetzern bleiben die letzten Werte mit Zeitstempel sichtbar. Der Kamera-Laptop nutzt bevorzugt den kabelgebundenen SSH-Tunnel mit Rückfall auf die reguläre ROSmini-Quelle. [Dashboard per LAN](http://169.254.171.85:8767/) |
 | Lokale Bedienansicht | `http://127.0.0.1:8768/` auf ROSmini und Kamera-Laptop. Sechs Nozzle-Befehle und der Regler-Sollwert lassen sich als Einzelwerte schreiben und zurücklesen. **Toggle** liest und invertiert den SPS-Wert eines digitalen Ausgangs. Schreiben, Toggle in beide Richtungen und Rücklesen sind im Simulator geprüft. |
 
@@ -50,13 +50,15 @@ Die beiden EL7062-Kanäle bilden für die Bedienung **einen Antrieb**. Sie erhal
 
 ## Offen auf Windows in TwinCAT
 
-1. **DMC-Antrieb in Betrieb nehmen.** Der Build und die aktive PDO-Zuordnung sind bestätigt. Die physischen Kanalrichtungen und die Motorparameter mit dem Bediener bestätigen. Aktuell meldet die Steuerung `bConfigured = FALSE`. [TwinCAT-DMC-Inbetriebnahme](https://infosys.beckhoff.com/content/1033/el7062/16497196939.html)
+1. **DMC-Antrieb in Betrieb nehmen.** Der Build, die aktive PDO-Zuordnung und die Online-Bereitschaft beider Achsen sind bestätigt. Die physischen Kanalrichtungen, Motorparameter und den Stand der Projektfreigabe mit dem Bediener abgleichen. [TwinCAT-DMC-Inbetriebnahme](https://infosys.beckhoff.com/content/1031/el7062/16497196939.html)
 2. **Zuordnung der Lichtschranken abschließen.** Je Lichtschranke einen Signalwechsel beobachten und den physischen Kanal dem vorhandenen `GVL_IO.DI_*`-Symbol zuordnen.
 3. **Fahrtest zurückmelden.** Den folgenden Ablauf verwenden und die Ergebnisse unter „Rückmeldung aus Windows“ eintragen.
 
 ## Fahrtest der beiden Schrittmotoren
 
 **Lesender Vorabcheck, 09.12.2026 um 15:20 AWST.** Der CX9020 ist in `Run`, die EL7062 ist in DMC (`0x83`) und `MAIN.bBusValid` meldet `TRUE`. `GVL_STEPPER.bConfigured`, `bBothReady`, `bRunRequest` und `bBothStopped` melden `FALSE`. Die laufende SPS meldet `fMaxVelocity = 1000` Motor-U/min. Beide Richtungsparameter `GVL_DMC.cDirection1` und `cDirection2` sind `+1`. Beide Rampen betragen 250 Motor-U/min/s. Die physischen Kanalrichtungen und der gemeinsame Fahrablauf sind noch ungeprüft.
+
+**Nachprüfung um 16:18 AWST.** `GVL_STEPPER.bConfigured`, `bBothReady` und `bBothStopped` sind jetzt `TRUE`. Beide `MC_Power.Status`-Signale sind `TRUE`, beide Kanalfehler sind `FALSE` und `bRunRequest` ist `FALSE`. `GVL_DMC.cMotionConfigured` liefert am selben Ziel weiterhin `FALSE`. Windows soll bestätigen, wie die Online-Freigabe zustande kam und welcher Stand im Projekt hinterlegt ist. Ein Fahrtest oder Trace wurde bei dieser lesenden Prüfung nicht beobachtet.
 
 1. **Reale Motoren zuordnen.** Die tatsächlich an EL7062-Kanal 1 und 2 angeschlossenen Motoren und deren Parameter in XAE mit dem Bediener abgleichen. Das V28-CAD führt an der fernen unteren Walze `Motor42BL40` als Referenz. Unter der Bezeichnung 42BL40 gibt es auch dreiphasige BLDC-Motoren. Am Typenschild oder anhand der realen Verdrahtung klären, welches Modell eingebaut ist. Die EL7062 unterstützt zweiphasige Schrittmotoren. Wenn tatsächlich ein BLDC an ihr angeschlossen ist, den betroffenen Anschluss vor dem Fahrtest klären. [Beckhoff zu den unterstützten Motoren](https://infosys.beckhoff.com/content/1033/el7062/16284010123.html) · [42BL40-Herstellerbeispiel](https://zjdzmotor.com/en/product_details.html?id=310)
 2. **Trace vorbereiten.** In XAE das Ziel `CX-4B91F8` und SPS-Port `851` wählen. Die Signale in der Tabelle unten mit der Task-Abtastzeit von `PlcTask` (10 ms) auf einer gemeinsamen Zeitachse aufzeichnen. Bei einer Start- oder Stoppflanke die beiden Bausteine direkt vergleichen. [Beckhoff zur Scope-ADS-Abtastung](https://infosys.beckhoff.com/content/1033/te13xx_tc3_scopeview/10380004619.html)
@@ -141,4 +143,4 @@ Anwendungsvariablen für die Rubrik **PLC signals** gehören in `plc-signals.tom
 
 ### Plant Overview
 
-Die 3D-Übersicht verwendet die sechs bestehenden Nozzle-Befehlssymbole. Für beide Lichtschranken noch das SPS-Symbol samt Logikpegel bei unterbrochenem Strahl ermitteln und `SICK_GTE6_Left` beziehungsweise `SICK_GTE6_Right` zuordnen. Die Walzenanzeige liest `GVL_STEPPER.bConfigured`, `GVL_STEPPER.bBothRunning` und `GVL_STEPPER.bBothStopped`. Die Animation folgt dem gemeinsamen Laufstatus. Den noch nicht freigegebenen Konfigurationsstand zeigt sie als **Not commissioned** an. [Plant Overview](http://169.254.171.85:8767/overview)
+Die 3D-Übersicht verwendet die sechs bestehenden Nozzle-Befehlssymbole. Für beide Lichtschranken noch das SPS-Symbol samt Logikpegel bei unterbrochenem Strahl ermitteln und `SICK_GTE6_Left` beziehungsweise `SICK_GTE6_Right` zuordnen. Die Walzenanzeige liest `GVL_STEPPER.bConfigured`, `GVL_STEPPER.bBothRunning` und `GVL_STEPPER.bBothStopped`. Die Animation folgt dem gemeinsamen Laufstatus. Je nach SPS-Rückmeldung zeigt sie **Not commissioned**, **Moving** oder **Stopped** an. [Plant Overview](http://169.254.171.85:8767/overview)
