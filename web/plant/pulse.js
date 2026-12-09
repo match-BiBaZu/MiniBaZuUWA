@@ -31,6 +31,7 @@ let demoMode = false;
 let edited = false;
 let sending = false;
 let pending = null;
+let latestCommand = 0;
 
 function draft() {
   return {duration_ms: duration.valueAsNumber, delay_ms: delay.valueAsNumber,
@@ -89,15 +90,25 @@ export function renderPulse(nextSnapshot, demo) {
   const locked = !online || sending || pulse.request_id !== pulse.ack_id;
   const ready = !locked && !pending && pulse.state === 0;
   const changed = Object.keys(settings).some(key => settings[key] !== pulse[key]);
+  const softwarePreset = pulse.input === 0 && pulse.valve_mask !== 0;
   apply.disabled = !ready || !changed || !form.checkValidity() || !settings.valve_mask;
-  fire.disabled = arm.disabled = !ready || changed || !pulse.valve_mask || pulse.output_mask !== 0;
-  cancel.disabled = locked || (pulse.state === 0 && !["fire", "arm"].includes(pending?.command.action));
+  arm.disabled = !ready || changed || !pulse.valve_mask || pulse.output_mask !== 0;
+  // The PLC resolves rapid repeats. The trigger button does not track a pending fire or pulse phase.
+  fire.disabled = !online || sending || Boolean(pending) || changed || !softwarePreset
+    || pulse.state === 1 || (pulse.state === 0 && pulse.output_mask !== 0);
+  cancel.disabled = locked || (pulse.state === 0 && !softwarePreset && pending?.command.action !== "arm");
 }
 
 async function send(command) {
-  sending = true;
-  feedback("Sending to PLC…");
-  renderPulse(snapshot, demoMode);
+  const order = ++latestCommand;
+  const isTrigger = command.action === "fire";
+  if (isTrigger) {
+    feedback("");
+  } else {
+    sending = true;
+    feedback("Sending to PLC…");
+    renderPulse(snapshot, demoMode);
+  }
   try {
     const response = await fetch("/api/pulse", {
       method: "POST", headers: {"Content-Type": "application/json"},
@@ -105,14 +116,22 @@ async function send(command) {
     });
     const reply = await response.json();
     if (!response.ok) throw new Error(reply.error || `Request failed (${response.status}).`);
+    if (isTrigger) {
+      if (order === latestCommand) feedback("Trigger sent.");
+      return;
+    }
     pending = {id: reply.request_id, command, until: performance.now() + 10000};
     feedback("Waiting for PLC confirmation…");
   } catch (error) {
-    feedback(error.name === "TimeoutError" || error instanceof TypeError
-      ? "Command outcome unknown. Check the PLC pulse status." : error.message, true);
+    if (order === latestCommand) {
+      feedback(error.name === "TimeoutError" || error instanceof TypeError
+        ? "Command outcome unknown. Check the PLC pulse status." : error.message, true);
+    }
   } finally {
-    sending = false;
-    renderPulse(snapshot, demoMode);
+    if (!isTrigger) {
+      sending = false;
+      renderPulse(snapshot, demoMode);
+    }
   }
 }
 

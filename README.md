@@ -139,4 +139,6 @@ Standardmäßig folgen die CAD-Düsen `Lechler_Nozzle_2` bis `Lechler_Nozzle_7` 
 
 Die [lokale Plant Overview](http://127.0.0.1:8768/overview) bietet unter **Pressure pulse** die Auswahl von Ventilen, Impulsdauer, Verzögerung und Trigger. Mit **Apply settings** übernimmst du die Parameter in die SPS. Danach löst **Trigger pulse** einen Softwareimpuls aus oder **Arm input** schaltet den ausgewählten SPS-Eingang und die gewählte Flanke scharf. **Cancel / disarm** beendet oder entwaffnet die Impulsfunktion. Die SPS übernimmt die Zeitsteuerung und schreibt die Ventilausgänge. Für kurze Impulse bleibt der Zähler abgeschlossener Impulse in der Anzeige erhalten.
 
+**Trigger pulse** bleibt nach dem Absenden sofort verfügbar. Die SPS entscheidet über jeden weiteren Trigger. **Apply settings**, **Arm input** und **Cancel / disarm** zeigen weiterhin die SPS-Quittierung an.
+
 Die Bedienelemente erscheinen, sobald TwinCAT die Schnittstelle `GVL_PULSE` auf ADS-Port `851` bereitstellt. In der LAN-Ansicht sind Impulszustand und zuletzt übernommene Einstellungen lesbar. [TwinCAT-Auftrag und ADS-Vertrag](TWINCAT_DRUCKLUFTIMPULS.md)
