@@ -29,32 +29,6 @@ const driveResult = $("drive-result");
 let driveCommand = null;
 let stopQueued = false;
 
-const plantTabs = [$("model-tab"), $("measurements-tab")];
-function activateTab(active) {
-  for (const tab of plantTabs) {
-    const isActive = tab === active;
-    tab.setAttribute("aria-selected", isActive);
-    tab.tabIndex = isActive ? 0 : -1;
-    $(tab.getAttribute("aria-controls")).hidden = !isActive;
-  }
-  render();
-}
-for (const [index, tab] of plantTabs.entries()) {
-  tab.addEventListener("click", () => activateTab(tab));
-  tab.addEventListener("keydown", event => {
-    const target = {
-      ArrowLeft: plantTabs[(index + plantTabs.length - 1) % plantTabs.length],
-      ArrowRight: plantTabs[(index + 1) % plantTabs.length],
-      Home: plantTabs[0],
-      End: plantTabs.at(-1),
-    }[event.key];
-    if (!target) return;
-    event.preventDefault();
-    activateTab(target);
-    target.focus();
-  });
-}
-
 for (const subject of subjects) {
   const button = document.createElement("button");
   button.type = "button";
@@ -293,8 +267,7 @@ function render() {
       valve: detail.active ? "Set valve off" : "Set valve on",
     }[selected.kind];
   }
-  const animate = !$("model-panel").hidden && (demo || snapshot.state === "online");
-  view?.show(states, selected.id, animate, nozzleOrder);
+  view?.show(states, selected.id, demo || snapshot.state === "online", nozzleOrder);
 }
 
 $("mode-live").addEventListener("click", () => {

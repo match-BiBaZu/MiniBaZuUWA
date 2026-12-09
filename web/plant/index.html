@@ -35,11 +35,24 @@
 
     <div class="plant-layout">
       <div class="plant-main">
-        <div class="mode-switch plant-tabs" role="tablist" aria-label="Plant view">
-          <button type="button" id="model-tab" role="tab" aria-selected="true" aria-controls="model-panel">3D model</button>
-          <button type="button" id="measurements-tab" role="tab" aria-selected="false" aria-controls="measurements-panel" tabindex="-1">Measurements</button>
-        </div>
-        <section class="plant-stage" id="model-panel" role="tabpanel" aria-labelledby="model-tab">
+        <section class="plant-card measurements-panel" aria-labelledby="pressure-heading">
+          <header class="measurements-heading">
+            <h2 id="pressure-heading">Regulator pressure</h2>
+            <span class="pill waiting" id="pressure-status" role="status">Connecting</span>
+          </header>
+          <dl class="pressure-readings">
+            <div>
+              <dt>Actual pressure</dt>
+              <dd><span id="pressure-actual">—</span> <span class="pressure-unit">bar</span></dd>
+            </div>
+            <div>
+              <dt>Setpoint</dt>
+              <dd><span id="pressure-setpoint">—</span> <span class="pressure-unit">bar</span></dd>
+            </div>
+          </dl>
+          <p class="pressure-sample" id="pressure-sample" hidden>Sampled at <time id="pressure-time"></time></p>
+        </section>
+        <section class="plant-stage" aria-label="Conveyor model">
           <div id="plant-viewport" class="plant-viewport"></div>
           <header class="stage-header">
             <div>
@@ -59,23 +72,6 @@
               <span><i class="blocked-beam"></i>Blocked</span>
             </div>
           </footer>
-        </section>
-        <section class="plant-card measurements-panel" id="measurements-panel" role="tabpanel" aria-labelledby="measurements-tab" tabindex="0" hidden>
-          <header class="measurements-heading">
-            <h2>Regulator pressure</h2>
-            <span class="pill waiting" id="pressure-status" role="status">Connecting</span>
-          </header>
-          <dl class="pressure-readings">
-            <div>
-              <dt>Actual pressure</dt>
-              <dd><span id="pressure-actual">—</span> <span class="pressure-unit">bar</span></dd>
-            </div>
-            <div>
-              <dt>Setpoint</dt>
-              <dd><span id="pressure-setpoint">—</span> <span class="pressure-unit">bar</span></dd>
-            </div>
-          </dl>
-          <p class="pressure-sample" id="pressure-sample" hidden>Sampled at <time id="pressure-time"></time></p>
         </section>
       </div>
 

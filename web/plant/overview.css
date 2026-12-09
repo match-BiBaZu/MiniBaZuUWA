@@ -1,5 +1,8 @@
 .plant {
-  width: min(1480px, calc(100% - 64px));
+  --plant-width: 1480px;
+  --control-width: 340px;
+  --layout-gap: 16px;
+  width: min(var(--plant-width), calc(100% - 64px));
   margin: 34px auto 48px;
   --accent: #45d5b2;
   --stage: #15202b;
@@ -34,11 +37,10 @@
   padding: 7px 13px;
   cursor: pointer;
 }
-.mode-switch button:is([aria-pressed="true"], [aria-selected="true"]) { background: var(--live-bg); color: var(--live); }
+.mode-switch button[aria-pressed="true"] { background: var(--live-bg); color: var(--live); }
 
-.plant-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
-.plant-main { display: grid; gap: 10px; min-width: 0; }
-.plant-tabs { justify-self: start; }
+.plant-layout { display: grid; grid-template-columns: minmax(0, 1fr) var(--control-width); gap: var(--layout-gap); align-items: start; }
+.plant-main { display: grid; gap: var(--layout-gap); min-width: 0; }
 .plant-stage {
   position: relative;
   min-height: clamp(490px, 72vh, 780px);
@@ -84,13 +86,13 @@
 .plant-sidebar { display: grid; align-content: start; gap: 12px; min-width: 0; }
 .plant-card { border: 1px solid var(--line); border-radius: 11px; background: var(--panel); padding: 14px; }
 .plant-card h2 { font-size: .9rem; font-weight: 700; margin: 0 0 9px; }
-.measurements-panel { padding: clamp(16px, 3vw, 30px); }
+.measurements-panel { padding: 18px; }
 .measurements-heading { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
 .measurements-heading h2 { margin: 0; font-size: 1.1rem; }
-.pressure-readings { display: flex; flex-wrap: wrap; gap: 18px clamp(24px, 6vw, 72px); margin: 24px 0 0; }
+.pressure-readings { display: flex; flex-wrap: wrap; gap: 14px 30px; margin: 18px 0 0; }
 .pressure-readings dt, .pressure-sample { color: var(--muted); font-size: .82rem; }
-.pressure-readings dd { margin: 4px 0 0; font: 1.7rem var(--mono); font-variant-numeric: tabular-nums; }
-.pressure-readings div:first-child dd { font-size: clamp(2.4rem, 5vw, 3.6rem); line-height: 1.05; }
+.pressure-readings dd { display: flex; align-items: baseline; gap: 6px; margin: 4px 0 0; font: 1.55rem var(--mono); font-variant-numeric: tabular-nums; }
+.pressure-readings div:first-child dd { font-size: clamp(2.2rem, 4vw, 3.15rem); line-height: 1.05; }
 .pressure-unit { font-size: .9rem; color: var(--muted); }
 .pressure-sample { margin: 20px 0 0; }
 .component-list { display: grid; gap: 5px; }
@@ -200,9 +202,19 @@
 .demo-action:hover:not(:disabled) { background: var(--raised); }
 .plant :focus-visible { outline: 2px solid var(--live); outline-offset: 2px; }
 
+@media (min-width: 1800px) {
+  .plant { width: min(calc(var(--plant-width) + var(--control-width) + var(--layout-gap)), calc(100% - 64px)); }
+  /* Equal side columns center the model while retaining its original desktop width. */
+  .plant-layout {
+    grid-template-columns: minmax(0, 1fr) calc(var(--plant-width) - var(--control-width) - var(--layout-gap)) minmax(0, 1fr);
+  }
+  .plant-main { display: contents; }
+  .measurements-panel { width: min(100%, 245px); justify-self: end; }
+  .pressure-readings { display: grid; }
+}
+
 @media (max-width: 1040px) {
-  .plant { width: calc(100% - 36px); }
-  .plant-layout { grid-template-columns: minmax(0, 1fr) 286px; }
+  .plant { --control-width: 286px; width: calc(100% - 36px); }
 }
 
 @media (max-width: 790px) {
