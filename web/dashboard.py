@@ -3,6 +3,7 @@
 import argparse
 from contextlib import ExitStack
 from datetime import datetime, timezone
+from http.client import HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import math
@@ -11,7 +12,7 @@ import re
 import subprocess
 import threading
 import tomllib
-from urllib.error import HTTPError, URLError
+from urllib.error import HTTPError
 from urllib.request import build_opener, ProxyHandler
 
 
@@ -177,23 +178,36 @@ class AdsSource:
                 points.extend({**row, "value": None, "error": brief_error(error)} for row in batch)
         return points
 
-    def write_output(self, symbol, value):
+    def write_output(self, symbol, value=None, *, toggle=False):
         if not isinstance(symbol, str) or symbol not in self.outputs:
             raise UnknownOutput("Choose a configured PLC output")
         kind = self.outputs[symbol]["type"]
+        if toggle and kind != "bool":
+            raise ValueError("Toggle requires a digital PLC output")
+        with self.ads_lock:
+            if toggle:
+                current = signal_value(self.request("read", kind, symbol, port=self.plc_port))
+                if type(current) is not bool:
+                    raise RuntimeError("Could not read the current digital output value")
+                value = not current
+            result = self._write_and_read_back(kind, symbol, value)
+            if toggle:
+                result["written"] = value
+            return result
+
+    def _write_and_read_back(self, kind, symbol, value):
         if kind == "bool" and type(value) is bool:
             argument = "true" if value else "false"
         elif kind == "i16" and type(value) is int and -32768 <= value <= 32767:
             argument = str(value)
         else:
             raise ValueError("Value does not match the PLC output type")
-        with self.ads_lock:
-            self.request("write", kind, symbol, argument, port=self.plc_port)
-            try:
-                readback = signal_value(self.request("read", kind, symbol, port=self.plc_port))
-                return {"readback": readback, "readback_error": None}
-            except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
-                return {"readback": None, "readback_error": brief_error(error)}
+        self.request("write", kind, symbol, argument, port=self.plc_port)
+        try:
+            readback = signal_value(self.request("read", kind, symbol, port=self.plc_port))
+            return {"readback": readback, "readback_error": None}
+        except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
+            return {"readback": None, "readback_error": brief_error(error)}
 
     def sample(self):
         try:
@@ -238,30 +252,36 @@ class Sampler:
 
 
 class Upstream:
-    def __init__(self, url):
-        if not url.startswith(("http://", "https://")):
-            raise ValueError("The status source must be an HTTP(S) URL")
-        self.url = url
+    def __init__(self, url, preferred_url=None):
+        self.endpoints = [(preferred_url, 2.5), (url, 5)] if preferred_url else [(url, 5)]
+        if any(not endpoint.startswith(("http://", "https://")) for endpoint, _ in self.endpoints):
+            raise ValueError("Each status source must be an HTTP(S) URL")
         self.opener = build_opener(ProxyHandler({}))
 
     def status(self):
-        try:
+        for url, timeout in self.endpoints:
             try:
-                response = self.opener.open(self.url, timeout=3)
-            except HTTPError as error:
-                if error.code != 503:
-                    raise
-                response = error
-            with response:
-                content = response.read(MAX_RESPONSE + 1)
-            if len(content) > MAX_RESPONSE:
-                raise ValueError("Status source response is too large")
-            status = json.loads(content)
-            if status.get("state") not in ("online", "unavailable", "starting") or not isinstance(status.get("masters"), list):
-                raise ValueError("Unexpected status source response")
-            return status
-        except (OSError, ValueError, AttributeError, URLError) as error:
-            return unavailable(f"ROSmini status source unavailable. {brief_error(error)}")
+                return self.fetch(url, timeout)
+            except (OSError, HTTPException, ValueError, AttributeError) as error:
+                message = brief_error(error)
+        return unavailable(f"ROSmini status source unavailable. {message}")
+
+    def fetch(self, url, timeout):
+        try:
+            response = self.opener.open(url, timeout=timeout)
+        except HTTPError as error:
+            if error.code != 503:
+                error.close()
+                raise
+            response = error
+        with response:
+            content = response.read(MAX_RESPONSE + 1)
+        if len(content) > MAX_RESPONSE:
+            raise ValueError("Status source response is too large")
+        status = json.loads(content)
+        if status.get("state") not in ("online", "unavailable", "starting") or not isinstance(status.get("masters"), list):
+            raise ValueError("Unexpected status source response")
+        return status
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -299,9 +319,13 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("Invalid output request size")
             self.connection.settimeout(3)
             request = json.loads(self.rfile.read(size))
-            if not isinstance(request, dict) or request.keys() != {"symbol", "value"}:
-                raise ValueError("Expected a symbol and value")
-            result = self.server.writer(request["symbol"], request["value"])
+            if isinstance(request, dict) and request.keys() == {"symbol", "value"}:
+                result = self.server.writer(request["symbol"], request["value"])
+            elif (isinstance(request, dict) and request.keys() == {"symbol", "toggle"}
+                  and request["toggle"] is True):
+                result = self.server.writer(request["symbol"], toggle=True)
+            else:
+                raise ValueError("Expected a symbol and either a value or toggle")
         except UnknownOutput as error:
             self.send_json(404, {"error": str(error)})
         except ValueError as error:
@@ -356,6 +380,7 @@ def main():
     collect.add_argument("--interval", type=float, default=2)
     display = commands.add_parser("display", help="Serve the web UI and relay the status API")
     display.add_argument("--upstream", required=True)
+    display.add_argument("--preferred-upstream")
     for command in (collect, display):
         command.add_argument("--listen", default="127.0.0.1")
         command.add_argument("--port", type=int, required=True)
@@ -372,7 +397,7 @@ def main():
                 operator = stack.enter_context(make_server("127.0.0.1", args.operator_port,
                                                            source, True, ads.write_output))
         else:
-            source = Upstream(args.upstream)
+            source = Upstream(args.upstream, args.preferred_upstream)
         server = stack.enter_context(make_server(args.listen, args.port, source, args.mode == "display"))
         if args.mode == "collect":
             source.worker.start()

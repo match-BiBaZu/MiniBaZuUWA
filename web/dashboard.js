@@ -10,6 +10,8 @@ const functions = new Map([
   ["EL2004", "Digital output"],
 ]);
 const plcRows = new Map();
+let lastLiveSnapshot = null;
+let missedUpdates = 0;
 
 function element(tag, text, className) {
   const item = document.createElement(tag);
@@ -91,34 +93,39 @@ function outputForm(point) {
   }
   const button = element("button", "Apply");
   button.type = "submit";
+  const toggle = point.type === "bool" ? element("button", "Toggle", "output-toggle") : null;
+  if (toggle) {
+    toggle.type = "button";
+    toggle.setAttribute("aria-label", `Toggle ${point.name}`);
+    toggle.addEventListener("click", () => write({toggle: true}));
+  }
   const result = element("p", "", "detail output-result");
   result.setAttribute("role", "status");
   form.append(input, button);
 
   const state = {available: false, busy: false};
-  function syncButton() {
+  function syncButtons() {
     button.disabled = !state.available || state.busy;
+    if (toggle) toggle.disabled = button.disabled;
   }
-  form.addEventListener("submit", async event => {
-    event.preventDefault();
-    if (!state.available || state.busy || !form.reportValidity()) return;
-    const value = point.type === "bool" ? input.value === "true" : input.valueAsNumber;
+  async function write(command) {
+    if (!state.available || state.busy) return;
     state.busy = true;
-    syncButton();
+    syncButtons();
     result.textContent = "Writing…";
     result.classList.remove("point-fault");
     try {
       const response = await fetch("/api/output", {
         method: "POST",
         headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({symbol: point.symbol, value}),
+        body: JSON.stringify({symbol: point.symbol, ...command}),
         signal: AbortSignal.timeout(12000),
       });
       const reply = await response.json();
       if (!response.ok) throw new Error(reply.error || `Write failed (${response.status})`);
       if (reply.readback_error) {
         result.textContent = `Write accepted. Readback unavailable: ${reply.readback_error}`;
-      } else if (reply.readback === value) {
+      } else if (reply.readback === (command.toggle ? reply.written : command.value)) {
         result.textContent = `Read back ${valueText(reply.readback)}.`;
       } else {
         result.textContent = `Write accepted. PLC now reports ${valueText(reply.readback)}.`;
@@ -129,24 +136,34 @@ function outputForm(point) {
       result.classList.add("point-fault");
     } finally {
       state.busy = false;
-      syncButton();
+      syncButtons();
+    }
+  }
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    if (form.reportValidity()) {
+      write({value: point.type === "bool" ? input.value === "true" : input.valueAsNumber});
     }
   });
-  return {form, result, setAvailable(value) { state.available = value; syncButton(); }};
+  return {form, toggle, result, setAvailable(value) { state.available = value; syncButtons(); }};
 }
 
 function plcRow(point) {
   const row = element("tr");
   const label = element("td");
   label.append(element("span", point.name, "model"), element("span", point.symbol, "detail"));
-  const current = element("td", "Unavailable", "point-value");
-  row.append(label, current);
+  const valueCell = element("td");
+  const value = element("div", undefined, "plc-value");
+  const current = element("span", "Unavailable", "point-value");
+  value.append(current);
+  valueCell.append(value);
+  row.append(label, valueCell);
   const action = point.direction === "output" ? element("td") : null;
   if (action) {
     action.hidden = true;
     row.append(action);
   }
-  return {row, current, action, controls: null};
+  return {row, value, current, action, controls: null};
 }
 
 function renderPlc(snapshot) {
@@ -172,8 +189,10 @@ function renderPlc(snapshot) {
       if (operator && cells.controls === null) {
         cells.controls = outputForm(point);
         cells.action.append(cells.controls.form, cells.controls.result);
+        if (cells.controls.toggle) cells.value.append(cells.controls.toggle);
       }
-      cells.controls?.setAvailable(operator && point.value !== null);
+      if (cells.controls?.toggle) cells.controls.toggle.hidden = !operator;
+      cells.controls?.setAvailable(operator && snapshot.state === "online" && point.value !== null);
     }
   }
   if (signals.length > 0) {
@@ -190,22 +209,24 @@ function renderPlc(snapshot) {
 function render(snapshot) {
   const online = snapshot.state === "online";
   const starting = snapshot.state === "starting";
-  const label = online ? "Connected" : starting ? "Connecting" : "Unavailable";
+  const delayed = snapshot.state === "delayed";
+  const label = online ? "Connected" : starting ? "Connecting" : delayed ? "Update delayed" : "Unavailable";
   if ($("connection").textContent !== label) $("connection").textContent = label;
-  $("connection").className = `pill ${online ? "live" : starting ? "waiting" : "fault"}`;
+  $("connection").className = `pill ${online ? "live" : starting || delayed ? "waiting" : "fault"}`;
   $("message").hidden = !snapshot.message;
   $("message").textContent = snapshot.message || "";
 
   const timestamp = $("timestamp");
   timestamp.dateTime = snapshot.sampled_at || "";
   timestamp.textContent = snapshot.sampled_at
-    ? `Updated ${new Date(snapshot.sampled_at).toLocaleTimeString()}` : "";
+    ? `${online ? "Updated" : "Last update"} ${new Date(snapshot.sampled_at).toLocaleTimeString()}` : "";
 
   const terminals = snapshot.masters.flatMap(master => master.terminals);
-  $("terminal-count").textContent = online ? terminals.length : "—";
-  $("operational-count").textContent = online ? terminals.filter(operational).length : "—";
+  const hasSample = online || Boolean(snapshot.sampled_at);
+  $("terminal-count").textContent = hasSample ? terminals.length : "—";
+  $("operational-count").textContent = hasSample ? terminals.filter(operational).length : "—";
   const signals = [...terminals.flatMap(terminal => terminal.signals), ...(snapshot.plc_signals || [])];
-  $("signal-count").textContent = online ? signals.filter(point => point.value !== null).length : "—";
+  $("signal-count").textContent = hasSample ? signals.filter(point => point.value !== null).length : "—";
   $("masters").textContent = snapshot.masters.map(master => master.net_id).join(" · ");
   $("inventory").replaceChildren(...terminals.map(terminalRow));
   $("empty").textContent = online ? "No EtherCAT terminals reported."
@@ -215,13 +236,31 @@ function render(snapshot) {
 }
 
 async function update() {
+  let snapshot;
   try {
-    const response = await fetch("/api/status", {cache: "no-store", signal: AbortSignal.timeout(5000)});
-    render(await response.json());
+    const response = await fetch("/api/status", {cache: "no-store", signal: AbortSignal.timeout(10000)});
+    snapshot = await response.json();
+    if (!["online", "unavailable", "starting"].includes(snapshot?.state) || !Array.isArray(snapshot.masters)) {
+      throw new Error("Unexpected status response");
+    }
   } catch {
-    render({state: "unavailable", masters: [], message: "The dashboard could not fetch I/O status."});
+    snapshot = {state: "unavailable", masters: [], message: "The dashboard could not fetch I/O status."};
+  }
+  if (snapshot.state === "online") {
+    missedUpdates = 0;
+    lastLiveSnapshot = snapshot;
+  } else {
+    missedUpdates += 1;
+    if (lastLiveSnapshot) {
+      const retrying = missedUpdates < 3;
+      snapshot = {...lastLiveSnapshot, state: retrying ? "delayed" : "unavailable",
+        message: retrying ? null : snapshot.message};
+    }
+  }
+  try {
+    render(snapshot);
   } finally {
-    setTimeout(update, 2000);
+    setTimeout(update, missedUpdates > 0 && missedUpdates < 3 ? 800 : 2000);
   }
 }
 

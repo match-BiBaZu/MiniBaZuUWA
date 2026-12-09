@@ -5,8 +5,9 @@ After=network-online.target
 [Service]
 Environment=MINIBAZU_DASHBOARD_LISTEN=0.0.0.0
 Environment=MINIBAZU_UPSTREAM=http://ROSmini.isolated.uwa.edu.au:8766/api/status
+Environment=MINIBAZU_PREFERRED_UPSTREAM=
 EnvironmentFile=-%h/.config/minibazuuwa-dashboard/web.env
-ExecStart=/usr/bin/python3 %h/.local/share/minibazuuwa-dashboard/dashboard.py display --upstream ${MINIBAZU_UPSTREAM} --listen ${MINIBAZU_DASHBOARD_LISTEN} --port 8767
+ExecStart=/usr/bin/python3 %h/.local/share/minibazuuwa-dashboard/dashboard.py display --upstream ${MINIBAZU_UPSTREAM} --preferred-upstream=${MINIBAZU_PREFERRED_UPSTREAM} --listen ${MINIBAZU_DASHBOARD_LISTEN} --port 8767
 Restart=always
 RestartSec=3
 

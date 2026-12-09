@@ -76,13 +76,17 @@ Das Dashboard auf `MiniDashasMiniBazuBook` aktualisiert den EtherCAT-Zustand und
 
 Das Inventar zeigt den Zustand und Linkstatus jeder Klemme. Die EL3164 liefert vier Eingangsrohwerte und die EL4102 zwei DAC-Rohwerte. Für weitere Signale auf dem ROSmini je einen `[[signals]]`-Eintrag in `~/.config/minibazuuwa-dashboard/source.toml` mit dem tatsächlichen ADS-Port, Symbol oder der Adresse der verknüpften TwinCAT-Variablen anlegen. `No signal mapping` kennzeichnet eine Klemme ohne verfügbare Signalzuordnung. Die beiden Live-Ansichten verwenden ADC- bzw. DAC-Rohwerte. [Beckhoff-Dokumentation zum DAC-Rohwert](https://infosys.beckhoff.com/content/1031/el41xx/1851316619.html)
 
-Der Abschnitt **PLC signals** zeigt die bestätigten 26 SPS-Variablen auf ADS-Port `851`. Der ROSmini und der Kamera-Laptop bieten ihre Bedienansicht unter `http://127.0.0.1:8768/` an. Der Laptop erreicht die Adresse über einen SSH-Tunnel auf seinem Loopback-Interface. In der Bedienansicht wird pro Ausgang ein Wert gewählt und mit **Apply** geschrieben. Das Rücklesen zeigt den logischen SPS-Wert. Der Regler-Sollwert wird als roher `INT` eingegeben.
+Der Abschnitt **PLC signals** zeigt die bestätigten 26 SPS-Variablen auf ADS-Port `851`. Der ROSmini und der Kamera-Laptop bieten ihre Bedienansicht unter `http://127.0.0.1:8768/` an. Der Laptop erreicht die Adresse über einen SSH-Tunnel auf seinem Loopback-Interface. In der Bedienansicht wird pro Ausgang ein Wert gewählt und mit **Apply** geschrieben. Bei digitalen Ausgängen steht **Toggle** neben **PLC value**. Der Dienst liest den aktuellen SPS-Wert und schreibt dessen Inverse. Das Rücklesen zeigt den logischen SPS-Wert. Der Regler-Sollwert wird als roher `INT` eingegeben.
+
+Bei einem kurzen Verbindungsfehler hält die Seite die letzten Werte mit Zeitstempel sichtbar und fragt schneller erneut ab. Währenddessen zeigt sie **Update delayed** und pausiert die Bedienknöpfe. Bei einem anhaltenden Ausfall zeigt sie **Unavailable**.
 
 ### Installation als Benutzer-Dienste
 
 Auf dem ROSmini `web/dashboard.py`, `web/index.html`, `web/dashboard.css`, `web/dashboard.js` und `build/minibazu-ads` nach `~/.local/share/minibazuuwa-dashboard/` installieren. `web/source.toml` und `web/plc-signals.toml` gehören nach `~/.config/minibazuuwa-dashboard/`. Vorhandene Konfigurationsdateien enthalten die aktiven Zuordnungen. `web/minibazuuwa-status-source.service` und, für den Kamera-Laptop, `web/minibazuuwa-control-tunnel.service` gehören nach `~/.config/systemd/user/`.
 
 Auf dem Kamera-Laptop die Dateien `web/dashboard.py`, `web/index.html`, `web/dashboard.css` und `web/dashboard.js` nach `~/.local/share/minibazuuwa-dashboard/` installieren. `web/minibazuuwa-io-dashboard.service` gehört nach `~/.config/systemd/user/`. Beide Dienste verwenden Python ab 3.11. Bind-Adresse und Datenquelle lassen sich unter `~/.config/minibazuuwa-dashboard/web.env` mit `MINIBAZU_SOURCE_LISTEN`, `MINIBAZU_DASHBOARD_LISTEN` und `MINIBAZU_UPSTREAM` einstellen.
+
+Bei aktivem kabelgebundenem SSH-Tunnel kann der Kamera-Laptop die lokale Datenquelle mit `MINIBAZU_PREFERRED_UPSTREAM=http://127.0.0.1:8768/api/status` in seiner `web.env` bevorzugen. Wenn diese Quelle nicht antwortet, fragt der Dienst die reguläre ROSmini-Quelle auf Port `8766` ab. Die LAN-Ansicht auf Port `8767` zeigt den Status an.
 
 ```bash
 # ROSmini
