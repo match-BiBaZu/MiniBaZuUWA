@@ -28,6 +28,19 @@
 
 Die Richtung stammt aus den ADS-Prozessabbildern. Die konkrete PDO-Verknüpfung bitte in TwinCAT ergänzen. Für einen ADS-Schreibtest ohne Betätigung der Anlage eignet sich eine ausdrücklich dafür vorgesehene, unverknüpfte SPS-Variable.
 
+## EL7062, Live-Prüfung am 09.12.2026
+
+Die zweikanalige EL7062 auf EtherCAT-Adresse `1001` war in `Operational`. Die direkte CoE-Abfrage der Klemme lieferte für beide Kanäle den aktiven Modus `8` (Cyclic Synchronous Position, CSP) und das Statuswort `0x0060`. Bit 6 meldet **Switch on disabled**, Bit 2 (**Operation enabled**) ist aus. [Beckhoff-Objektverzeichnis und Statuswort](https://infosys.beckhoff.com/content/1033/el7062/17070217355.html)
+
+| Kanal | ADS-SPS-Eingänge auf Port 851 | Direkt über EtherCAT-AMS-Port 1001 | Gelesene Werte |
+| --- | --- | --- | --- |
+| 1 | `GVL_IO.udiStepper1Position` (`UDINT`), `GVL_IO.uiStepper1Statusword` (`UINT`), `GVL_IO.diStepper1FollowingError` (`DINT`) | `6010:01` Statuswort, `6010:03` Betriebsart | Position roh `0`, Statuswort `0x0060`, Schleppfehler roh `0`, Betriebsart `8` |
+| 2 | `GVL_IO.udiStepper2Position` (`UDINT`), `GVL_IO.uiStepper2Statusword` (`UINT`), `GVL_IO.diStepper2FollowingError` (`DINT`) | `6110:01` Statuswort, `6110:03` Betriebsart | Position roh `0`, Statuswort `0x0060`, Schleppfehler roh `0`, Betriebsart `8` |
+
+Die SPS-Runtime veröffentlicht aktuell keine Stepper-Befehlssymbole. ADS-Statusabfragen an die dokumentierten NC-Ports `500` und `501` ergaben `0x6` (Ziel-Port nicht gefunden). Gemessen wurde ausschließlich lesend. [Beckhoff-ADS-Ports](https://infosys.beckhoff.com/content/1031/tc3_grundlagen/116159883.html)
+
+Für die Steuerung unter Windows in XAE zuerst prüfen, ob die beiden EL7062-Kanäle bereits TwinCAT-NC-Achsen zugeordnet sind und ob die passende NC-Lizenz im Ziel verfügbar ist. Aktive PDO-Zuordnungen und Achsenreferenzen hier eintragen. Für die Fernbedienung über ROSmini ist eine SPS-Schnittstelle mit Fahrbefehl und Rückmeldung vorzusehen. Beckhoff dokumentiert für die Klemme auch Drive Motion Control aus der SPS. Die Eignung dieser Variante für die installierte Firmware und Runtime ist noch zu prüfen. [TwinCAT-NC-Einbindung](https://infosys.beckhoff.com/content/1031/el7062/16497935243.html) · [Drive Motion Control](https://infosys.beckhoff.com/content/1031/el7062/16497196939.html)
+
 ## Offen auf Windows in TwinCAT
 
 1. **Vorhandenes Projekt öffnen.** In TwinCAT XAE `CX-4B91F8` als Ziel prüfen und im vorhandenen SPS-Projekt die Prozessabbilder `PlcTask Inputs` und `PlcTask Outputs` ansehen. Bestehende Verknüpfungen im Klemmenbaum prüfen und bereits vorhandene Signale in die Rückmeldung unten übernehmen. [Beckhoff-Ansicht für verknüpfte Variablen in Build 4024](https://infosys.beckhoff.com/content/1033/tc3_plc_intro/8119688587.html)
