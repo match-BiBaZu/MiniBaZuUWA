@@ -13,7 +13,8 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "web"))
 from dashboard import AdsSource, STEPPER_MAX_VELOCITY, STEPPER_READY, STEPPER_REQUEST, STEPPER_SPEED
-from dashboard import NOZZLE_OUTPUTS, PULSE_STATUS, Upstream, make_server, unavailable
+from dashboard import NOZZLE_OUTPUTS, PULSE_STATUS, REGULATOR_FEEDBACK, REGULATOR_SETPOINT
+from dashboard import Upstream, load_plc_signals, make_server, unavailable
 
 
 class Source(AdsSource):
@@ -113,6 +114,58 @@ def serve(source, web=False, writer=None, stepper_writer=None, pulse_writer=None
 
 
 class DashboardTest(unittest.TestCase):
+    def test_regulator_uses_bar_only_with_a_configured_pressure_range(self):
+        source = StepperSource()
+        source.plc_signals = [
+            {"symbol": REGULATOR_SETPOINT, "type": "i16", "direction": "output"},
+            {"symbol": REGULATOR_FEEDBACK, "type": "i16", "direction": "input"},
+        ]
+        source.outputs[REGULATOR_SETPOINT] = source.plc_signals[0]
+        source.values.update({REGULATOR_SETPOINT: "32767", REGULATOR_FEEDBACK: "6994"})
+        status = FixedSource({"state": "online", "masters": []})
+        with tempfile.TemporaryDirectory() as directory:
+            config = Path(directory) / "plc.toml"
+            config.write_text("[plc]\nport = 851\n", encoding="utf-8")
+            _, _, source.regulator_max_bar = load_plc_signals(config)
+            regulator = source.plc_values()
+            self.assertEqual(regulator[0]["engineering"], {"unit": "V", "value": 10.0, "max": 10})
+            self.assertEqual(regulator[1]["value"], 6994)
+            with self.assertRaisesRegex(ValueError, "unconfirmed"):
+                source.write_output(REGULATOR_SETPOINT, 1.5, unit="bar")
+            self.assertEqual(source.writes, [])
+            config.write_text("[plc]\nport = 851\n[plc.regulator]\nfull_scale_bar = 6.0\n", encoding="utf-8")
+            _, _, source.regulator_max_bar = load_plc_signals(config)
+
+        points = source.plc_values()
+        self.assertEqual(points[0]["engineering"], {"unit": "bar", "value": 6.0, "max": 6.0})
+        self.assertAlmostEqual(points[1]["engineering"]["value"], 6 * 6994 / 32767)
+        self.assertEqual(points[1]["value"], 6994)
+        with serve(status, web=True, writer=source.write_output) as operator:
+            def post(symbol, value, **options):
+                payload = json.dumps({"symbol": symbol, "value": value, **options}).encode()
+                return urlopen(Request(operator + "/api/output", data=payload,
+                                       headers={"Origin": operator, "Content-Type": "application/json"}), timeout=2)
+
+            for value, raw in ((0, 0), (1.50, 8192), (6, 32767)):
+                with post(REGULATOR_SETPOINT, value, unit="bar") as response:
+                    reply = json.load(response)
+                self.assertEqual(source.writes[-1], ("i16", REGULATOR_SETPOINT, str(raw)))
+                self.assertEqual(reply["raw_readback"], raw)
+                self.assertEqual(reply["unit"], "bar")
+                self.assertAlmostEqual(reply["readback"], value, places=3)
+                self.assertEqual(reply["readback"], reply["written"])
+
+            for symbol, value in ((REGULATOR_SETPOINT, -1), (REGULATOR_SETPOINT, 6.01),
+                                  (REGULATOR_SETPOINT, True), ("GVL_IO.TestRaw", 1)):
+                with self.assertRaises(HTTPError) as rejected:
+                    post(symbol, value, unit="bar")
+                with rejected.exception as response:
+                    self.assertEqual(response.code, 400)
+            self.assertEqual(len(source.writes), 3)
+            with post(REGULATOR_SETPOINT, 555) as response:
+                self.assertEqual(json.load(response)["readback"], 555)
+            self.assertEqual(source.writes[-1], ("i16", REGULATOR_SETPOINT, "555"))
+
     def test_pulse_stages_parameters_and_commits_one_command_to_plc(self):
         source = PulseSource()
         status = FixedSource({"state": "online", "masters": [], "pulse": source.pulse_status()})

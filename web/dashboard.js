@@ -28,10 +28,15 @@ function operational(terminal) {
   return terminal.state === 8 && (terminal.link & 0x0f) === 0;
 }
 
-function valueText(value) {
+function valueText(value, unit) {
   if (value === null) return "Unavailable";
   if (typeof value === "boolean") return value ? "On" : "Off";
+  if (unit) return `${value.toFixed(2)} ${unit}`;
   return String(value);
+}
+
+function plcValueText(point) {
+  return point.engineering ? valueText(point.engineering.value, point.engineering.unit) : valueText(point.value);
 }
 
 function pointList(points) {
@@ -76,8 +81,10 @@ function terminalRow(terminal) {
 function outputForm(point) {
   const form = element("form", undefined, "output-form");
   const input = element(point.type === "bool" ? "select" : "input");
+  const unit = point.engineering?.unit === "bar" ? "bar" : null;
+  const max = unit ? point.engineering.max : 32767;
   input.required = true;
-  input.setAttribute("aria-label", `New value for ${point.name}`);
+  input.setAttribute("aria-label", `New value for ${point.name}${unit ? " in bar" : ""}`);
   if (point.type === "bool") {
     for (const [value, label] of [["", "Choose"], ["false", "Off"], ["true", "On"]]) {
       const option = element("option", label);
@@ -86,10 +93,10 @@ function outputForm(point) {
     }
   } else {
     input.type = "number";
-    input.min = -32768;
-    input.max = 32767;
-    input.step = 1;
-    input.placeholder = "Raw INT";
+    input.min = unit ? 0 : -32768;
+    input.max = max;
+    input.step = unit ? .01 : 1;
+    input.placeholder = unit ? "bar" : "Raw INT";
   }
   const button = element("button", "Apply");
   button.type = "submit";
@@ -101,7 +108,9 @@ function outputForm(point) {
   }
   const result = element("p", "", "detail output-result");
   result.setAttribute("role", "status");
-  form.append(input, button);
+  form.append(input);
+  if (unit) form.append(element("span", unit, "detail"));
+  form.append(button);
 
   const state = {available: false, busy: false};
   function syncButtons() {
@@ -118,17 +127,17 @@ function outputForm(point) {
       const response = await fetch("/api/output", {
         method: "POST",
         headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({symbol: point.symbol, ...command}),
+        body: JSON.stringify({symbol: point.symbol, ...command, ...(unit ? {unit} : {})}),
         signal: AbortSignal.timeout(12000),
       });
       const reply = await response.json();
       if (!response.ok) throw new Error(reply.error || `Write failed (${response.status})`);
       if (reply.readback_error) {
         result.textContent = `Write accepted. Readback unavailable: ${reply.readback_error}`;
-      } else if (reply.readback === (command.toggle ? reply.written : command.value)) {
-        result.textContent = `Read back ${valueText(reply.readback)}.`;
+      } else if (reply.readback === (reply.written ?? command.value)) {
+        result.textContent = `Read back ${valueText(reply.readback, reply.unit)}.`;
       } else {
-        result.textContent = `Write accepted. PLC now reports ${valueText(reply.readback)}.`;
+        result.textContent = `Write accepted. PLC now reports ${valueText(reply.readback, reply.unit)}.`;
       }
     } catch (error) {
       result.textContent = error.name === "TimeoutError" || error instanceof TypeError
@@ -145,7 +154,7 @@ function outputForm(point) {
       write({value: point.type === "bool" ? input.value === "true" : input.valueAsNumber});
     }
   });
-  return {form, toggle, result, setAvailable(value) { state.available = value; syncButtons(); }};
+  return {form, toggle, result, unit, max, setAvailable(value) { state.available = value; syncButtons(); }};
 }
 
 function plcRow(point) {
@@ -155,7 +164,9 @@ function plcRow(point) {
   const valueCell = element("td");
   const value = element("div", undefined, "plc-value");
   const current = element("span", "Unavailable", "point-value");
+  const feedback = point.symbol === "GVL_IO.iSetRegulatorPressure" ? element("span", "", "detail") : null;
   value.append(current);
+  if (feedback) value.append(feedback);
   valueCell.append(value);
   row.append(label, valueCell);
   const action = point.direction === "output" ? element("td") : null;
@@ -163,11 +174,12 @@ function plcRow(point) {
     action.hidden = true;
     row.append(action);
   }
-  return {row, value, current, action, controls: null};
+  return {row, value, current, feedback, action, controls: null};
 }
 
 function renderPlc(snapshot) {
   const signals = snapshot.plc_signals || [];
+  const regulatorFeedback = signals.find(point => point.symbol === "GVL_IO.iReadRegulatorFeedback");
   const operator = snapshot.operator === true;
   $("plc-panel").hidden = signals.length === 0;
   $("plc-mode").textContent = operator ? "Local controls" : "Live status. Controls open on ROSmini or the camera laptop.";
@@ -181,14 +193,20 @@ function renderPlc(snapshot) {
       plcRows.set(point.symbol, cells);
       $(point.direction === "output" ? "plc-outputs" : "plc-inputs").append(cells.row);
     }
-    cells.current.textContent = valueText(point.value);
-    cells.current.title = point.error || "";
+    cells.current.textContent = plcValueText(point);
+    if (cells.feedback) {
+      cells.feedback.textContent = regulatorFeedback ? `Feedback ${plcValueText(regulatorFeedback)}` : "";
+    }
+    cells.current.title = point.error || (point.engineering && point.value !== null ? `PLC raw value ${point.value}` : "");
     cells.current.classList.toggle("point-fault", point.value === null);
     if (cells.action) {
       cells.action.hidden = !operator;
-      if (operator && cells.controls === null) {
+      const unit = point.engineering?.unit === "bar" ? "bar" : null;
+      const max = unit ? point.engineering.max : 32767;
+      if (operator && (!cells.controls || cells.controls.unit !== unit || cells.controls.max !== max)) {
+        cells.controls?.toggle?.remove();
         cells.controls = outputForm(point);
-        cells.action.append(cells.controls.form, cells.controls.result);
+        cells.action.replaceChildren(cells.controls.form, cells.controls.result);
         if (cells.controls.toggle) cells.value.append(cells.controls.toggle);
       }
       if (cells.controls?.toggle) cells.controls.toggle.hidden = !operator;

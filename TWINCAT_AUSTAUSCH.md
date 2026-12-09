@@ -28,6 +28,12 @@
 
 Die Richtung stammt aus den ADS-Prozessabbildern. Die bestätigten PDO-Verknüpfungen stehen unter «Rückmeldung aus Windows». Für einen ADS-Schreibtest ohne Betätigung der Anlage eignet sich eine ausdrücklich dafür vorgesehene, unverknüpfte SPS-Variable.
 
+### Regler-Sollwert und Istwert in bar
+
+Lesende Prüfung am 09.12.2026. Der Sollwert `GVL_IO.iSetRegulatorPressure` (`INT`) auf Port `851` war `6969`. Die Rückmeldung `GVL_IO.iReadRegulatorFeedback` (`INT`) war `6994`; direkt auf EL3164 `1005.3`, CoE `6020:11`, lag sie kurz danach bei `7006`. EL4102 `1004.1` meldete Anwenderskalierung aus. EL3164-Kanal 3 meldete vorzeichenbehaftete Darstellung, Anwenderskalierung aus, Herstellerkalibrierung aktiv sowie keine Unter- oder Überbereichsflags. Beide Signale entsprechen in der Standarddarstellung jeweils rund 2,13 V. [Beckhoff zur EL4102](https://infosys.beckhoff.com/content/1033/el41xx/1851316619.html) · [Beckhoff zur EL3164](https://infosys.beckhoff.com/content/1033/el31xx/12061138571.html)
+
+`R-R-FTO-KC-2018-1058` ist eine Zulassungskennung. Die Festo-Variante `0L6H` mit `V1` hat bei werkseitiger Kennlinie 6 bar bei 10 V. Die bar-Skalierung in der lokalen Dashboard-Konfiguration verwendet den bestätigten Endwert. Für eine eventuell abweichende Gerätekonfiguration den Druckbereich auf dem Typenschild bzw. im Regler abgleichen. Die SPS-Symbole und PDO-Zuordnungen bleiben für diese Umrechnung verwendbar. [Festo VPPM-Datenblatt](https://ftp.festo.com/public/pneumatic/SOFTWARE_SERVICE/Documentation/2022/EN/VPPM-G_EN.PDF#page=31) · [Festo zur Kennlinie](https://ftp.festo.com/Public/PNEUMATIC/SOFTWARE_SERVICE/Documentation/2017/EN/VPPM-G_EN.PDF#page=5)
+
 ## EL7062, Live-Prüfung am 09.12.2026
 
 Die zweikanalige EL7062 auf EtherCAT-Adresse `1001` war in `Operational`. Die direkte CoE-Abfrage der Klemme lieferte für beide Kanäle den aktiven Modus `8` (Cyclic Synchronous Position, CSP) und das Statuswort `0x0060`. Bit 6 meldet **Switch on disabled**, Bit 2 (**Operation enabled**) ist aus. [Beckhoff-Objektverzeichnis und Statuswort](https://infosys.beckhoff.com/content/1033/el7062/17070217355.html)

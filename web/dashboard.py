@@ -45,6 +45,10 @@ STEPPER_READY = (
     "GVL_STEPPER.bBothStopped",
 )
 STEPPER_GUI_MAX_RPM = 100
+REGULATOR_SETPOINT = "GVL_IO.iSetRegulatorPressure"
+REGULATOR_FEEDBACK = "GVL_IO.iReadRegulatorFeedback"
+REGULATOR_RAW_FULL_SCALE = 32767
+REGULATOR_VOLTAGE_FULL_SCALE = 10
 NOZZLE_OUTPUTS = tuple(f"GVL_IO.bSetNozzleOn{channel}" for channel in range(1, 7))
 PULSE_COMMANDS = {"configure": 1, "fire": 2, "arm": 3, "cancel": 4}
 PULSE_STATUS = (
@@ -111,12 +115,16 @@ def load_settings(path):
 
 def load_plc_signals(path):
     if path is None:
-        return None, []
+        return None, [], None
     with path.open("rb") as settings:
         plc = tomllib.load(settings)["plc"]
     port = plc["port"]
     if type(port) is not int or not 1 <= port <= 65535:
         raise ValueError("Invalid PLC ADS port")
+    regulator_max_bar = plc.get("regulator", {}).get("full_scale_bar")
+    if (regulator_max_bar is not None and (type(regulator_max_bar) not in (int, float)
+                                          or not 0 < regulator_max_bar <= 10)):
+        raise ValueError("Regulator full_scale_bar must be greater than 0 and at most 10")
     signals = []
     names = set()
     for key, direction in (("inputs", "input"), ("outputs", "output"), ("optional_inputs", "input")):
@@ -131,7 +139,7 @@ def load_plc_signals(path):
             if key == "optional_inputs":
                 row["optional"] = True
             signals.append(row)
-    return port, signals
+    return port, signals, regulator_max_bar
 
 
 class UnknownOutput(ValueError):
@@ -150,7 +158,7 @@ class AdsSource:
     def __init__(self, driver, config, plc_config=None):
         self.driver = str(driver)
         self.settings, self.signals = load_settings(config)
-        self.plc_port, self.plc_signals = load_plc_signals(plc_config)
+        self.plc_port, self.plc_signals, self.regulator_max_bar = load_plc_signals(plc_config)
         self.outputs = {row["symbol"]: row for row in self.plc_signals if row["direction"] == "output"}
         inputs = {row["symbol"]: row["type"] for row in self.plc_signals if row["direction"] == "input"}
         self.stepper_enabled = (all(inputs.get(symbol) == "bool" for symbol in (*STEPPER_READY, STEPPER_REQUEST))
@@ -231,12 +239,28 @@ class AdsSource:
                     points.extend({**row, "value": value, "error": None} for row, value in zip(batch, values))
                 except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
                     points.extend({**row, "value": None, "error": brief_error(error)} for row in batch)
+        for point in points:
+            if point["type"] != "i16" or point["symbol"] not in (REGULATOR_SETPOINT, REGULATOR_FEEDBACK):
+                continue
+            setpoint = point["symbol"] == REGULATOR_SETPOINT
+            full_scale = self.regulator_max_bar or REGULATOR_VOLTAGE_FULL_SCALE
+            point["name"] = "Regulator setpoint" if setpoint else "Regulator feedback"
+            point["engineering"] = {"unit": "bar" if self.regulator_max_bar is not None else "V",
+                                    "value": regulator_units(point["value"], full_scale), "max": full_scale}
         return points
 
-    def write_output(self, symbol, value=None, *, toggle=False):
+    def write_output(self, symbol, value=None, *, toggle=False, unit=None):
         if not isinstance(symbol, str) or symbol not in self.outputs:
             raise UnknownOutput("Choose a configured PLC output")
         kind = self.outputs[symbol]["type"]
+        if unit == "bar":
+            if symbol != REGULATOR_SETPOINT or kind != "i16" or toggle:
+                raise ValueError("Pressure in bar is supported for the regulator setpoint only")
+            if self.regulator_max_bar is None:
+                raise ValueError("The regulator pressure range is unconfirmed")
+            if type(value) not in (int, float) or not 0 <= value <= self.regulator_max_bar:
+                raise ValueError(f"Enter a pressure from 0 to {self.regulator_max_bar:g} bar")
+            value = round(value / self.regulator_max_bar * REGULATOR_RAW_FULL_SCALE)
         if toggle and kind != "bool":
             raise ValueError("Toggle requires a digital PLC output")
         with self.ads_lock:
@@ -252,6 +276,10 @@ class AdsSource:
             result = self._write_and_read_back(kind, symbol, value)
             if toggle:
                 result["written"] = value
+            if unit == "bar":
+                result.update(raw_readback=result["readback"], unit=unit,
+                              readback=regulator_units(result["readback"], self.regulator_max_bar),
+                              written=regulator_units(value, self.regulator_max_bar))
             return result
 
     def _write_and_read_back(self, kind, symbol, value):
@@ -372,6 +400,10 @@ def brief_error(error):
     return " ".join(str(error).split())[:220]
 
 
+def regulator_units(raw, full_scale):
+    return raw * full_scale / REGULATOR_RAW_FULL_SCALE if type(raw) is int else None
+
+
 class Sampler:
     def __init__(self, source, interval):
         self.source = source
@@ -484,6 +516,9 @@ class Handler(BaseHTTPRequestHandler):
                 result = writer(request)
             elif isinstance(request, dict) and request.keys() == {"symbol", "value"}:
                 result = writer(request["symbol"], request["value"])
+            elif (isinstance(request, dict) and request.keys() == {"symbol", "value", "unit"}
+                  and request["unit"] == "bar"):
+                result = writer(request["symbol"], request["value"], unit="bar")
             elif (isinstance(request, dict) and request.keys() == {"symbol", "toggle"}
                   and request["toggle"] is True):
                 result = writer(request["symbol"], toggle=True)
