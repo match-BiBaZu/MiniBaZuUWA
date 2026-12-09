@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.79">
+  <GVL Name="GVL_PULSE" Id="{b76ed87b-9667-47c9-a8fd-cdfe1fd84269}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'linkalways'}
+VAR_GLOBAL
+    // ADS writes staging data and the command before committing udiRequestId.
+    usiCommand : USINT;
+    udiRequestId : UDINT;
+    udiDurationMs : UDINT;
+    udiDelayMs : UDINT;
+    usiValveMask : USINT;
+    usiInput : USINT;
+    bFallingEdge : BOOL;
+
+    // PLC-owned response. udiAckId is committed after the other fields.
+    uiInterfaceVersion : UINT;
+    udiAckId : UDINT;
+    uiResult : UINT;
+    uiState : UINT;
+    usiOutputMask : USINT;
+    udiCompletedCount : UDINT;
+    udiAppliedDurationMs : UDINT;
+    udiAppliedDelayMs : UDINT;
+    usiAppliedValveMask : USINT;
+    usiAppliedInput : USINT;
+    bAppliedFallingEdge : BOOL;
+    udiMinDurationMs : UDINT;
+    udiMaxDurationMs : UDINT;
+    udiMaxDelayMs : UDINT;
+END_VAR
+]]></Declaration>
+  </GVL>
+</TcPlcObject>

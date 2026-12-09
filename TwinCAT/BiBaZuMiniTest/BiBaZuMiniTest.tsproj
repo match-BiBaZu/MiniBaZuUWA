@@ -1,0 +1,2843 @@
+<?xml version="1.0"?>
+<TcSmProject xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.beckhoff.com/schemas/2012/07/TcSmProject" TcSmVersion="1.0" TcVersion="3.1.4024.79" TcVersionFixed="true">
+	<DataTypes>
+		<DataType>
+			<Name GUID="{3A8BFF29-A39F-1212-8FD9-D3CF9EA71B2A}" Namespace="Tc3_DriveMotionControl" AutoDeleteType="true">ST_FeedbackStatusWord</Name>
+			<BitSize>16</BitSize>
+			<SubItem>
+				<Name>LatchCValid</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>0</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>LatchExternValid</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>1</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>SetCounterDone</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>2</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>CounterUnderflow</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>3</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>CounterOverflow</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>4</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>Error</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>5</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>OpenCircuit</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>6</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>ExtrapolationStall</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>7</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>StatusOfInputA</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>8</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>StatusOfInputB</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>9</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>StatusOfInputC</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>10</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>StatusOfInputGate</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>11</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>StatusOfExternLatch</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>12</BitOffs>
+			</SubItem>
+			<Properties>
+				<Property>
+					<Name>conditionalshow</Name>
+				</Property>
+			</Properties>
+		</DataType>
+		<DataType>
+			<Name GUID="{87CA2864-2AD2-C3E3-A51A-F98EC4E085D0}" Namespace="Tc3_DriveMotionControl" AutoDeleteType="true">ST_DriveStatusWord</Name>
+			<BitSize>16</BitSize>
+			<SubItem>
+				<Name>ReadyToEnable</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>0</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>Ready</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>1</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>Warning</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>2</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>Error</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>3</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>MovingPositive</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>4</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>MovingNegative</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>5</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>TorqueReduced</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>6</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>MotorStall</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>7</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>DigitalInput1</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>11</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>DigitalInput2</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>12</BitOffs>
+			</SubItem>
+			<Properties>
+				<Property>
+					<Name>conditionalshow</Name>
+				</Property>
+			</Properties>
+		</DataType>
+		<DataType>
+			<Name GUID="{67CCC2FB-C8AE-52A0-BC50-FE28152B7E13}" Namespace="Tc3_DriveMotionControl" AutoDeleteType="true">ST_PositioningStatusWord</Name>
+			<BitSize>16</BitSize>
+			<SubItem>
+				<Name>Busy</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>0</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>InTarget</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>1</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>Warning</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>2</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>Error</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>3</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>Calibrated</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>4</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>Accelerate</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>5</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>Decelerate</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>6</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>ReadyToExecute</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>7</BitOffs>
+			</SubItem>
+			<Properties>
+				<Property>
+					<Name>conditionalshow</Name>
+				</Property>
+			</Properties>
+		</DataType>
+		<DataType>
+			<Name GUID="{91CE10F9-9650-BAA1-D460-F4E92A7AEAB6}" Namespace="Tc3_DriveMotionControl" AutoDeleteType="true">DRIVETOPLC_SYNCHRON_INFO_DATA</Name>
+			<BitSize>48</BitSize>
+			<SubItem>
+				<Name>InfoData1</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000005}">UINT</Type>
+				<BitSize>16</BitSize>
+				<BitOffs>0</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>InfoData2</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000005}">UINT</Type>
+				<BitSize>16</BitSize>
+				<BitOffs>16</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>InfoData3</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000005}">UINT</Type>
+				<BitSize>16</BitSize>
+				<BitOffs>32</BitOffs>
+			</SubItem>
+			<Properties>
+				<Property>
+					<Name>pack_mode</Name>
+					<Value>1</Value>
+				</Property>
+				<Property>
+					<Name>conditionalshow</Name>
+				</Property>
+			</Properties>
+		</DataType>
+		<DataType>
+			<Name GUID="{0DE18E34-570B-EA73-24A8-9A8FB8CA912C}" Namespace="Tc3_DriveMotionControl" AutoDeleteType="true">DRIVETOPLC_AXIS_REF</Name>
+			<BitSize>512</BitSize>
+			<SubItem>
+				<Name>FeedbackStatus</Name>
+				<Type GUID="{3A8BFF29-A39F-1212-8FD9-D3CF9EA71B2A}" Namespace="Tc3_DriveMotionControl">ST_FeedbackStatusWord</Type>
+				<BitSize>16</BitSize>
+				<BitOffs>0</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>DriveStatus</Name>
+				<Type GUID="{87CA2864-2AD2-C3E3-A51A-F98EC4E085D0}" Namespace="Tc3_DriveMotionControl">ST_DriveStatusWord</Type>
+				<BitSize>16</BitSize>
+				<BitOffs>16</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>PositioningStatus</Name>
+				<Type GUID="{67CCC2FB-C8AE-52A0-BC50-FE28152B7E13}" Namespace="Tc3_DriveMotionControl">ST_PositioningStatusWord</Type>
+				<BitSize>16</BitSize>
+				<BitOffs>32</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>SetPos</Name>
+				<Type GUID="{18071995-0000-0000-0000-00000000000C}">LINT</Type>
+				<BitSize>64</BitSize>
+				<BitOffs>48</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>SetVelo</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000006}">INT</Type>
+				<BitSize>16</BitSize>
+				<BitOffs>112</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>ActDriveTime</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000008}">UDINT</Type>
+				<BitSize>32</BitSize>
+				<BitOffs>128</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>PosDiff</Name>
+				<Type GUID="{18071995-0000-0000-0000-00000000000C}">LINT</Type>
+				<BitSize>64</BitSize>
+				<BitOffs>160</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>ActVelo</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000006}">INT</Type>
+				<BitSize>16</BitSize>
+				<BitOffs>224</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>ActPos</Name>
+				<Type GUID="{18071995-0000-0000-0000-00000000000C}">LINT</Type>
+				<BitSize>64</BitSize>
+				<BitOffs>240</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>ErrorId</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000008}">UDINT</Type>
+				<BitSize>32</BitSize>
+				<BitOffs>304</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>InputCycleCounter</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000001}">BYTE</Type>
+				<BitSize>8</BitSize>
+				<BitOffs>336</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>ChannelId</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000001}">BYTE</Type>
+				<BitSize>8</BitSize>
+				<BitOffs>344</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>LatchValue</Name>
+				<Type GUID="{18071995-0000-0000-0000-00000000000C}">LINT</Type>
+				<BitSize>64</BitSize>
+				<BitOffs>352</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>SyncInfoData</Name>
+				<Type GUID="{91CE10F9-9650-BAA1-D460-F4E92A7AEAB6}" Namespace="Tc3_DriveMotionControl">DRIVETOPLC_SYNCHRON_INFO_DATA</Type>
+				<BitSize>48</BitSize>
+				<BitOffs>416</BitOffs>
+			</SubItem>
+			<Properties>
+				<Property>
+					<Name>pack_mode</Name>
+					<Value>1</Value>
+				</Property>
+				<Property>
+					<Name>conditionalshow</Name>
+				</Property>
+			</Properties>
+		</DataType>
+		<DataType>
+			<Name GUID="{FFC8CEBE-7BAB-7DE7-00F8-73225E662AD8}" Namespace="Tc3_DriveMotionControl" AutoDeleteType="true">DRIVETOPLC_WCSTATE</Name>
+			<BitSize>32</BitSize>
+			<SubItem>
+				<Name>WcState</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>0</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>InputToggle</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>16</BitOffs>
+			</SubItem>
+			<Properties>
+				<Property>
+					<Name>pack_mode</Name>
+					<Value>1</Value>
+				</Property>
+				<Property>
+					<Name>conditionalshow</Name>
+				</Property>
+			</Properties>
+		</DataType>
+		<DataType>
+			<Name GUID="{18071995-0000-0000-0000-000000000041}" TcBaseType="true" HideSubItems="true" CName="AmsNetId">AMSNETID</Name>
+			<BitSize>48</BitSize>
+			<BaseType GUID="{18071995-0000-0000-0000-000000000001}">BYTE</BaseType>
+			<ArrayInfo>
+				<LBound>0</LBound>
+				<Elements>6</Elements>
+			</ArrayInfo>
+			<Format>
+				<Printf>%d.%d.%d.%d.%d.%d</Printf>
+				<Parameter>[0]</Parameter>
+				<Parameter>[1]</Parameter>
+				<Parameter>[2]</Parameter>
+				<Parameter>[3]</Parameter>
+				<Parameter>[4]</Parameter>
+				<Parameter>[5]</Parameter>
+			</Format>
+		</DataType>
+		<DataType>
+			<Name GUID="{18071995-0000-0000-0000-000000000042}" TcBaseType="true" CName="AmsAddr">AMSADDR</Name>
+			<BitSize>64</BitSize>
+			<SubItem>
+				<Name>netId</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000041}">AMSNETID</Type>
+				<BitSize>48</BitSize>
+				<BitOffs>0</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>port</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000004}">WORD</Type>
+				<BitSize>16</BitSize>
+				<BitOffs>48</BitOffs>
+			</SubItem>
+			<Format>
+				<Printf>%d.%d.%d.%d.%d.%d:%d</Printf>
+				<Parameter>.netId[0]</Parameter>
+				<Parameter>.netId[1]</Parameter>
+				<Parameter>.netId[2]</Parameter>
+				<Parameter>.netId[3]</Parameter>
+				<Parameter>.netId[4]</Parameter>
+				<Parameter>.netId[5]</Parameter>
+				<Parameter>.port</Parameter>
+			</Format>
+			<Format Name="Iec">
+				<Printf>(netId:=[%d.%d.%d.%d.%d.%d], port :=%d)</Printf>
+				<Parameter>.netId[0]</Parameter>
+				<Parameter>.netId[1]</Parameter>
+				<Parameter>.netId[2]</Parameter>
+				<Parameter>.netId[3]</Parameter>
+				<Parameter>.netId[4]</Parameter>
+				<Parameter>.netId[5]</Parameter>
+				<Parameter>.port</Parameter>
+			</Format>
+		</DataType>
+		<DataType>
+			<Name GUID="{8C06EC48-792C-69BC-DDCB-B0FE2DA05671}" Namespace="Tc3_DriveMotionControl" AutoDeleteType="true">DRIVETOPLC_INFODATA</Name>
+			<BitSize>80</BitSize>
+			<SubItem>
+				<Name>State</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000005}">UINT</Type>
+				<BitSize>16</BitSize>
+				<BitOffs>0</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>AdsAddr</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000042}">AMSADDR</Type>
+				<BitSize>64</BitSize>
+				<BitOffs>16</BitOffs>
+			</SubItem>
+			<Properties>
+				<Property>
+					<Name>pack_mode</Name>
+					<Value>1</Value>
+				</Property>
+				<Property>
+					<Name>conditionalshow</Name>
+				</Property>
+			</Properties>
+		</DataType>
+		<DataType>
+			<Name GUID="{BCE2B3AC-CF81-6088-E1B2-84541BBDFA25}" Namespace="Tc3_DriveMotionControl" AutoDeleteType="true">ST_FeedbackControlWord</Name>
+			<BitSize>16</BitSize>
+			<SubItem>
+				<Name>EnableLatchC</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>0</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>EnableLatchExternPositiveEdge</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>1</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>SetCounter</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>2</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>EnableLatchExternNegativeEdge</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>3</BitOffs>
+			</SubItem>
+			<Properties>
+				<Property>
+					<Name>conditionalshow</Name>
+				</Property>
+			</Properties>
+		</DataType>
+		<DataType>
+			<Name GUID="{8CE19EC4-1E20-BD26-30B5-21F07DAA0EAC}" Namespace="Tc3_DriveMotionControl" AutoDeleteType="true">ST_DriveControlWord</Name>
+			<BitSize>16</BitSize>
+			<SubItem>
+				<Name>Enable</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>0</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>Reset</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>1</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>ReduceTorque</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>2</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>DigitalOutput1</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>3</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>DigitalOutput2</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>4</BitOffs>
+			</SubItem>
+			<Properties>
+				<Property>
+					<Name>conditionalshow</Name>
+				</Property>
+			</Properties>
+		</DataType>
+		<DataType>
+			<Name GUID="{1CE3DC97-3E28-93B5-5E21-D04B46918679}" Namespace="Tc3_DriveMotionControl" AutoDeleteType="true">ST_PositioningControlWord</Name>
+			<BitSize>16</BitSize>
+			<SubItem>
+				<Name>Execute</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>0</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>EmergencyStop</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>1</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>EnableAutoStart</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000010}">BIT</Type>
+				<BitSize>1</BitSize>
+				<BitOffs>2</BitOffs>
+			</SubItem>
+			<Properties>
+				<Property>
+					<Name>conditionalshow</Name>
+				</Property>
+			</Properties>
+		</DataType>
+		<DataType>
+			<Name GUID="{C0CBDFE2-5AA9-EA9D-2ED6-05B2392CF973}" Namespace="Tc3_DriveMotionControl" AutoDeleteType="true">_E_StartPosType</Name>
+			<BitSize>16</BitSize>
+			<BaseType GUID="{18071995-0000-0000-0000-000000000005}">UINT</BaseType>
+			<EnumInfo>
+				<Text><![CDATA[eStartPosType_Undefined]]></Text>
+				<Enum>0</Enum>
+			</EnumInfo>
+			<EnumInfo>
+				<Text><![CDATA[eStartPosType_Absolute]]></Text>
+				<Enum>1</Enum>
+			</EnumInfo>
+			<EnumInfo>
+				<Text><![CDATA[eStartPosType_Relative]]></Text>
+				<Enum>2</Enum>
+			</EnumInfo>
+			<EnumInfo>
+				<Text><![CDATA[eStartPosType_EndlessPlus]]></Text>
+				<Enum>3</Enum>
+			</EnumInfo>
+			<EnumInfo>
+				<Text><![CDATA[eStartPosType_EndlessMinus]]></Text>
+				<Enum>4</Enum>
+			</EnumInfo>
+			<EnumInfo>
+				<Text><![CDATA[eStartPosType_Additive]]></Text>
+				<Enum>6</Enum>
+			</EnumInfo>
+			<EnumInfo>
+				<Text><![CDATA[eStartPosType_ReversingSequence]]></Text>
+				<Enum>7</Enum>
+				<Comment><![CDATA[ Not implemented			]]></Comment>
+			</EnumInfo>
+			<EnumInfo>
+				<Text><![CDATA[eStartPosType_ModuloShort]]></Text>
+				<Enum>261</Enum>
+			</EnumInfo>
+			<EnumInfo>
+				<Text><![CDATA[eStartPosType_ModuloShortExt]]></Text>
+				<Enum>277</Enum>
+				<Comment><![CDATA[ Not implemented		]]></Comment>
+			</EnumInfo>
+			<EnumInfo>
+				<Text><![CDATA[eStartPosType_ModuloPlus]]></Text>
+				<Enum>517</Enum>
+			</EnumInfo>
+			<EnumInfo>
+				<Text><![CDATA[eStartPosType_ModuloPlusExt]]></Text>
+				<Enum>533</Enum>
+				<Comment><![CDATA[ Not implemented		]]></Comment>
+			</EnumInfo>
+			<EnumInfo>
+				<Text><![CDATA[eStartPosType_ModuloMinus]]></Text>
+				<Enum>773</Enum>
+			</EnumInfo>
+			<EnumInfo>
+				<Text><![CDATA[eStartPosType_ModuloMinusExt]]></Text>
+				<Enum>789</Enum>
+				<Comment><![CDATA[ Not implemented		]]></Comment>
+			</EnumInfo>
+			<EnumInfo>
+				<Text><![CDATA[eStartPosType_ModuloCurrent]]></Text>
+				<Enum>1029</Enum>
+				<Comment><![CDATA[ Not implemented]]></Comment>
+			</EnumInfo>
+			<EnumInfo>
+				<Text><![CDATA[eStartPosType_ModuloCurrentExt]]></Text>
+				<Enum>1045</Enum>
+				<Comment><![CDATA[ Not implemented]]></Comment>
+			</EnumInfo>
+			<EnumInfo>
+				<Text><![CDATA[eStartPosType_AbsoluteChange]]></Text>
+				<Enum>4097</Enum>
+				<Comment><![CDATA[ Not implemented		]]></Comment>
+			</EnumInfo>
+			<EnumInfo>
+				<Text><![CDATA[eStartPosType_RelativeChange]]></Text>
+				<Enum>4098</Enum>
+				<Comment><![CDATA[ Not implemented		]]></Comment>
+			</EnumInfo>
+			<EnumInfo>
+				<Text><![CDATA[eStartPosType_AdditiveChange]]></Text>
+				<Enum>4102</Enum>
+				<Comment><![CDATA[ Not implemented		]]></Comment>
+			</EnumInfo>
+			<EnumInfo>
+				<Text><![CDATA[eStartPosType_ScanMotor]]></Text>
+				<Enum>20480</Enum>
+				<Comment><![CDATA[ Not implemented]]></Comment>
+			</EnumInfo>
+			<EnumInfo>
+				<Text><![CDATA[eStartPosType_CalibrationPlcCam]]></Text>
+				<Enum>24576</Enum>
+			</EnumInfo>
+			<EnumInfo>
+				<Text><![CDATA[eStartPosType_CalibrationHardwareSync]]></Text>
+				<Enum>24832</Enum>
+				<Comment><![CDATA[ Not implemented]]></Comment>
+			</EnumInfo>
+			<EnumInfo>
+				<Text><![CDATA[eStartPosType_CalibrationOnBlock]]></Text>
+				<Enum>25088</Enum>
+			</EnumInfo>
+			<EnumInfo>
+				<Text><![CDATA[eStartPosType_SetCalibration]]></Text>
+				<Enum>28160</Enum>
+			</EnumInfo>
+			<EnumInfo>
+				<Text><![CDATA[eStartPosType_SetCalibrationAuto]]></Text>
+				<Enum>28161</Enum>
+				<Comment><![CDATA[ Not implemented]]></Comment>
+			</EnumInfo>
+			<EnumInfo>
+				<Text><![CDATA[eStartPosType_ClearCalibration]]></Text>
+				<Enum>28416</Enum>
+			</EnumInfo>
+			<EnumInfo>
+				<Text><![CDATA[eStartPosType_StopAndLock]]></Text>
+				<Enum>61441</Enum>
+				<Comment><![CDATA[ additional internal start types	]]></Comment>
+			</EnumInfo>
+			<EnumInfo>
+				<Text><![CDATA[eStartPosType_Halt]]></Text>
+				<Enum>61442</Enum>
+			</EnumInfo>
+			<EnumInfo>
+				<Text><![CDATA[eStartPosType_EndlessPlus_SlowManual]]></Text>
+				<Enum>61697</Enum>
+			</EnumInfo>
+			<EnumInfo>
+				<Text><![CDATA[eStartPosType_EndlessMinus_SlowManual]]></Text>
+				<Enum>61698</Enum>
+			</EnumInfo>
+			<EnumInfo>
+				<Text><![CDATA[eStartPosType_EndlessPlus_FastManual]]></Text>
+				<Enum>61699</Enum>
+			</EnumInfo>
+			<EnumInfo>
+				<Text><![CDATA[eStartPosType_EndlessMinus_FastManual]]></Text>
+				<Enum>61700</Enum>
+			</EnumInfo>
+			<Properties>
+				<Property>
+					<Name>conditionalshow</Name>
+				</Property>
+				<Property>
+					<Name>qualified_only</Name>
+				</Property>
+				<Property>
+					<Name>strict</Name>
+				</Property>
+			</Properties>
+		</DataType>
+		<DataType>
+			<Name GUID="{A65200DE-34DE-8610-A0C0-FC86E2E1B12B}" Namespace="Tc3_DriveMotionControl" AutoDeleteType="true">PLCTODRIVE_AXIS_REF</Name>
+			<BitSize>320</BitSize>
+			<SubItem>
+				<Name>FeedBackControl</Name>
+				<Type GUID="{BCE2B3AC-CF81-6088-E1B2-84541BBDFA25}" Namespace="Tc3_DriveMotionControl">ST_FeedbackControlWord</Type>
+				<BitSize>16</BitSize>
+				<BitOffs>0</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>DriveControl</Name>
+				<Type GUID="{8CE19EC4-1E20-BD26-30B5-21F07DAA0EAC}" Namespace="Tc3_DriveMotionControl">ST_DriveControlWord</Type>
+				<BitSize>16</BitSize>
+				<BitOffs>16</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>PositioningControl</Name>
+				<Type GUID="{1CE3DC97-3E28-93B5-5E21-D04B46918679}" Namespace="Tc3_DriveMotionControl">ST_PositioningControlWord</Type>
+				<BitSize>16</BitSize>
+				<BitOffs>32</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>SetCounterValue</Name>
+				<Type GUID="{18071995-0000-0000-0000-00000000000C}">LINT</Type>
+				<BitSize>64</BitSize>
+				<BitOffs>48</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>TargetPosition</Name>
+				<Type GUID="{18071995-0000-0000-0000-00000000000C}">LINT</Type>
+				<BitSize>64</BitSize>
+				<BitOffs>112</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>TargetVelocity</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000006}">INT</Type>
+				<BitSize>16</BitSize>
+				<BitOffs>176</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>StartType</Name>
+				<Type GUID="{C0CBDFE2-5AA9-EA9D-2ED6-05B2392CF973}" Namespace="Tc3_DriveMotionControl">_E_StartPosType</Type>
+				<BitSize>16</BitSize>
+				<BitOffs>192</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>TargetAcceleration</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000005}">UINT</Type>
+				<BitSize>16</BitSize>
+				<BitOffs>208</BitOffs>
+			</SubItem>
+			<SubItem>
+				<Name>TargetDeceleration</Name>
+				<Type GUID="{18071995-0000-0000-0000-000000000005}">UINT</Type>
+				<BitSize>16</BitSize>
+				<BitOffs>224</BitOffs>
+			</SubItem>
+			<Properties>
+				<Property>
+					<Name>pack_mode</Name>
+					<Value>1</Value>
+				</Property>
+				<Property>
+					<Name>conditionalshow</Name>
+				</Property>
+			</Properties>
+		</DataType>
+		<DataType>
+			<Name GUID="{18071995-0000-0000-0000-002000000004}" IecBaseType="true" BitType="true" AutoDeleteType="true" HideSubItems="true">ARRAY [0..3] OF BIT</Name>
+			<BitSize>4</BitSize>
+			<BaseType GUID="{18071995-0000-0000-0000-000000000010}">BIT</BaseType>
+			<ArrayInfo>
+				<LBound>0</LBound>
+				<Elements>4</Elements>
+			</ArrayInfo>
+		</DataType>
+		<DataType>
+			<Name GUID="{18071995-0000-0000-0000-002000000002}" IecBaseType="true" BitType="true" AutoDeleteType="true" HideSubItems="true">ARRAY [0..1] OF BIT</Name>
+			<BitSize>2</BitSize>
+			<BaseType GUID="{18071995-0000-0000-0000-000000000010}">BIT</BaseType>
+			<ArrayInfo>
+				<LBound>0</LBound>
+				<Elements>2</Elements>
+			</ArrayInfo>
+		</DataType>
+		<DataType>
+			<Name GUID="{18071995-0000-0000-0000-002000000009}" IecBaseType="true" BitType="true" AutoDeleteType="true" HideSubItems="true">ARRAY [0..8] OF BIT</Name>
+			<BitSize>9</BitSize>
+			<BaseType GUID="{18071995-0000-0000-0000-000000000010}">BIT</BaseType>
+			<ArrayInfo>
+				<LBound>0</LBound>
+				<Elements>9</Elements>
+			</ArrayInfo>
+		</DataType>
+		<DataType>
+			<Name GUID="{18071995-0000-0000-0000-002000000001}" IecBaseType="true" BitType="true" AutoDeleteType="true" HideSubItems="true">ARRAY [0..0] OF BIT</Name>
+			<BitSize>1</BitSize>
+			<BaseType GUID="{18071995-0000-0000-0000-000000000010}">BIT</BaseType>
+			<ArrayInfo>
+				<LBound>0</LBound>
+				<Elements>1</Elements>
+			</ArrayInfo>
+		</DataType>
+		<DataType>
+			<Name GUID="{18071995-0000-0000-0000-002000000003}" IecBaseType="true" BitType="true" AutoDeleteType="true" HideSubItems="true">ARRAY [0..2] OF BIT</Name>
+			<BitSize>3</BitSize>
+			<BaseType GUID="{18071995-0000-0000-0000-000000000010}">BIT</BaseType>
+			<ArrayInfo>
+				<LBound>0</LBound>
+				<Elements>3</Elements>
+			</ArrayInfo>
+		</DataType>
+		<DataType>
+			<Name GUID="{18071995-0000-0000-0000-002000000005}" IecBaseType="true" BitType="true" AutoDeleteType="true" HideSubItems="true">ARRAY [0..4] OF BIT</Name>
+			<BitSize>5</BitSize>
+			<BaseType GUID="{18071995-0000-0000-0000-000000000010}">BIT</BaseType>
+			<ArrayInfo>
+				<LBound>0</LBound>
+				<Elements>5</Elements>
+			</ArrayInfo>
+		</DataType>
+		<DataType>
+			<Name GUID="{18071995-0000-0000-0000-002000000008}" IecBaseType="true" AutoDeleteType="true" HideSubItems="true">ARRAY [0..0] OF BYTE</Name>
+			<BitSize>8</BitSize>
+			<BaseType GUID="{18071995-0000-0000-0000-000000000001}">BYTE</BaseType>
+			<ArrayInfo>
+				<LBound>0</LBound>
+				<Elements>1</Elements>
+			</ArrayInfo>
+		</DataType>
+		<DataType>
+			<Name GUID="{18071995-0000-0000-0000-002000000040}" IecBaseType="true" AutoDeleteType="true" HideSubItems="true">ARRAY [0..7] OF BYTE</Name>
+			<BitSize>64</BitSize>
+			<BaseType GUID="{18071995-0000-0000-0000-000000000001}">BYTE</BaseType>
+			<ArrayInfo>
+				<LBound>0</LBound>
+				<Elements>8</Elements>
+			</ArrayInfo>
+		</DataType>
+		<DataType>
+			<Name GUID="{18071995-0000-0000-0000-002000000020}" IecBaseType="true" AutoDeleteType="true" HideSubItems="true">ARRAY [0..3] OF BYTE</Name>
+			<BitSize>32</BitSize>
+			<BaseType GUID="{18071995-0000-0000-0000-000000000001}">BYTE</BaseType>
+			<ArrayInfo>
+				<LBound>0</LBound>
+				<Elements>4</Elements>
+			</ArrayInfo>
+		</DataType>
+		<DataType>
+			<Name GUID="{18071995-0000-0000-0000-00200000000C}" IecBaseType="true" BitType="true" AutoDeleteType="true" HideSubItems="true">ARRAY [0..11] OF BIT</Name>
+			<BitSize>12</BitSize>
+			<BaseType GUID="{18071995-0000-0000-0000-000000000010}">BIT</BaseType>
+			<ArrayInfo>
+				<LBound>0</LBound>
+				<Elements>12</Elements>
+			</ArrayInfo>
+		</DataType>
+		<DataType>
+			<Name GUID="{18071995-0000-0000-0000-00200000000E}" IecBaseType="true" BitType="true" AutoDeleteType="true" HideSubItems="true">ARRAY [0..13] OF BIT</Name>
+			<BitSize>14</BitSize>
+			<BaseType GUID="{18071995-0000-0000-0000-000000000010}">BIT</BaseType>
+			<ArrayInfo>
+				<LBound>0</LBound>
+				<Elements>14</Elements>
+			</ArrayInfo>
+		</DataType>
+		<DataType>
+			<Name GUID="{18071995-0000-0000-0000-002000000050}" IecBaseType="true" AutoDeleteType="true" HideSubItems="true">ARRAY [0..9] OF BYTE</Name>
+			<BitSize>80</BitSize>
+			<BaseType GUID="{18071995-0000-0000-0000-000000000001}">BYTE</BaseType>
+			<ArrayInfo>
+				<LBound>0</LBound>
+				<Elements>10</Elements>
+			</ArrayInfo>
+		</DataType>
+	</DataTypes>
+	<ImageDatas>
+		<ImageData Id="1000">424dd6020000000000003600000028000000100000000e0000000100180000000000a0020000c40e0000c40e00000000000000000000ff00ffff00ffff00ff808080808080808080808080808080808080808080808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff0000c00000c0ffffffc0c0c0000000c0c0c0000000808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff0000c00000c0ffffffc0c0c000ffffc0c0c000ffff808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff0000c00000c0ffffffc0c0c0c0c0c0c0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff0000c00000c0ffffffc0c0c0000000c0c0c0000000808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff0000c00000c0ffffffc0c0c0ff0000c0c0c0ff0000808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff0000c00000c0ffffffc0c0c0c0c0c0c0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff0000c00000c0ffffffc0c0c0000000c0c0c0000000808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff0000c00000c0ffffffc0c0c00000ffc0c0c00000ff808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff0000c00000c0ffffffc0c0c0c0c0c0c0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff0000c00000c0ffffffc0c0c0000000c0c0c0000000808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff0000c00000c0ffffffc0c0c0c0c0c0c0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff0000c00000c0ffffffc0c0c0008000c0c0c0008000808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff0000c00000c0ffffffc0c0c0c0c0c0c0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ff</ImageData>
+		<ImageData Id="1001">424dd6020000000000003600000028000000100000000e0000000100180000000000a002000000000000000000000000000000000000ff00ffff00ffff00ffff00ff808080808080808080808080808080808080808080808080808080808080808080808080ff00ffff00ffff00ffff00ffc0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffc0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffc0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffc0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffc0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0000000c0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffc0c0c0c0c0c0000000000000000000000000000000000000000000c0c0c0c0c0c0808080007fff007fff007fff007fffc0c0c0c0c0c00000000000000000000000000000000000000000000000ffc0c0c0808080007fff007fff007fff007fffc0c0c0c0c0c0000000000000000000000000000000000000000000c0c0c0c0c0c0808080007fff007fff007fff007fffc0c0c0c0c0c0c0c0c0c0c0c0c0c0c0000000c0c0c0c0c0c0000000c0c0c0c0c0c0808080007fff007fff007fff007fffc0c0c0c0c0c0000000000000000000000000c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0808080007fff007fff007fff007fffc0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0808080007fff007fff007fff007fffc0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0808080007fff007fff007fff007fffc0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0808080</ImageData>
+		<ImageData Id="1002">424dd6020000000000003600000028000000100000000e0000000100180000000000a0020000c40e0000c40e00000000000000000000ff00ffff00ffff00ffff00ffff00ffff00ff808080808080808080808080808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffc0c0c0000000c0c0c0000000808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffc0c0c000ffffc0c0c000ffff808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffc0c0c0c0c0c0c0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffc0c0c0000000c0c0c0000000808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffc0c0c0ff0000c0c0c0ff0000808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffc0c0c0c0c0c0c0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ff00ffff00ffff00ffff00ffff00ffff00ffffc0c0c0000000c0c0c0000000808080ff00ffff00ffff00ffff00ffff00ff00ffff00ffff00ffff00ffff00ffff00ffffc0c0c00000ffc0c0c00000ff808080ff00ffff00ffff00ffff00ffff00ff00ffff00ffff00ffff00ffff00ffff00ffffc0c0c0c0c0c0c0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ff00ffff00ffff00ffff00ffff00ffff00ffffc0c0c0000000c0c0c0000000808080ff00ffff00ffff00ffff00ffff00ff00ffff00ffff00ffff00ffff00ffff00ffffc0c0c0c0c0c0c0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ff00ffff00ffff00ffff00ffff00ffff00ffffc0c0c0008000c0c0c0008000808080ff00ffff00ffff00ffff00ffff00ff00ffff00ffff00ffff00ffff00ffff00ffffc0c0c0c0c0c0c0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ff</ImageData>
+		<ImageData Id="1003">424dd6020000000000003600000028000000100000000e0000000100180000000000a0020000c40e0000c40e00000000000000000000ff00ffff00ffff00ffff00ffff00ffff00ff808080808080808080808080808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffc0c0c0000000c0c0c0000000808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffc0c0c000ffffc0c0c000ffff808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffc0c0c0c0c0c0c0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffc0c0c0000000c0c0c0000000808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffc0c0c0ff0000c0c0c0ff0000808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffc0c0c0c0c0c0c0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ffff0000ff0000ff0000ff0000ff0000ff0000c0c0c0000000c0c0c0000000808080ff00ffff00ffff00ffff00ffff00ffff0000ff0000ff0000ff0000ff0000ff0000c0c0c00000ffc0c0c00000ff808080ff00ffff00ffff00ffff00ffff00ffff0000ff0000ff0000ff0000ff0000ff0000c0c0c0c0c0c0c0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ffff0000ff0000ff0000ff0000ff0000ff0000c0c0c0000000c0c0c0000000808080ff00ffff00ffff00ffff00ffff00ffff0000ff0000ff0000ff0000ff0000ff0000c0c0c0c0c0c0c0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ffff0000ff0000ff0000ff0000ff0000ff0000c0c0c0008000c0c0c0008000808080ff00ffff00ffff00ffff00ffff00ffff0000ff0000ff0000ff0000ff0000ff0000c0c0c0c0c0c0c0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ff</ImageData>
+		<ImageData Id="1004">424dd6020000000000003600000028000000100000000e0000000100180000000000a0020000c40e0000c40e00000000000000000000ff00ffff00ffff00ffff00ffff00ffff00ff808080808080808080808080808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffc0c0c0000000c0c0c0000000808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffc0c0c000ffffc0c0c000ffff808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffc0c0c0c0c0c0c0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffc0c0c0000000c0c0c0000000808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffc0c0c0ff0000c0c0c0ff0000808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffc0c0c0c0c0c0c0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ff00ff0000ff0000ff0000ff0000ff0000ff00c0c0c0000000c0c0c0000000808080ff00ffff00ffff00ffff00ffff00ff00ff0000ff0000ff0000ff0000ff0000ff00c0c0c00000ffc0c0c00000ff808080ff00ffff00ffff00ffff00ffff00ff00ff0000ff0000ff0000ff0000ff0000ff00c0c0c0c0c0c0c0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ff00ff0000ff0000ff0000ff0000ff0000ff00c0c0c0000000c0c0c0000000808080ff00ffff00ffff00ffff00ffff00ff00ff0000ff0000ff0000ff0000ff0000ff00c0c0c0c0c0c0c0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ff00ff0000ff0000ff0000ff0000ff0000ff00c0c0c0008000c0c0c0008000808080ff00ffff00ffff00ffff00ffff00ff00ff0000ff0000ff0000ff0000ff0000ff00c0c0c0c0c0c0c0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ff</ImageData>
+		<ImageData Id="1005">424dd6020000000000003600000028000000100000000e0000000100180000000000a0020000120b0000120b00000000000000000000ff00ffff00ffff00ffff00ffff00ffff00ff808080808080808080808080808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffc0c0c0000000c0c0c0000000808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffc0c0c000ffffc0c0c000ffff808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffc0c0c0c0c0c0c0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffc0c0c0000000c0c0c0000000808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffc0c0c0ff0000c0c0c0ff0000808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffc0c0c0c0c0c0c0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ff0000ff0000ff0000ff0000ff0000ff0000ffc0c0c0000000c0c0c0000000808080ff00ffff00ffff00ffff00ffff00ff0000ff0000ff0000ff0000ff0000ff0000ffc0c0c00000ffc0c0c00000ff808080ff00ffff00ffff00ffff00ffff00ff0000ff0000ff0000ff0000ff0000ff0000ffc0c0c0c0c0c0c0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ff0000ff0000ff0000ff0000ff0000ff0000ffc0c0c0000000c0c0c0000000808080ff00ffff00ffff00ffff00ffff00ff0000ff0000ff0000ff0000ff0000ff0000ffc0c0c0c0c0c0c0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ff0000ff0000ff0000ff0000ff0000ff0000ffc0c0c0008000c0c0c0008000808080ff00ffff00ffff00ffff00ffff00ff0000ff0000ff0000ff0000ff0000ff0000ffc0c0c0c0c0c0c0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ff</ImageData>
+		<ImageData Id="1006">424dd6020000000000003600000028000000100000000e0000000100180000000000a0020000c40e0000c40e00000000000000000000ff00ffff00ffff00ffff00ffff00ffff00ff808080808080808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffc0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffc0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffc0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffc0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffc0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffc0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ff007fff007fff007fff007fff007fff007fffc0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ff007fff007fff007fff007fff007fff007fffc0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ff007fff007fff007fff007fff007fff007fffc0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ff007fff007fff007fff007fff007fff007fffc0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ff007fff007fff007fff007fff007fff007fffc0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ff007fff007fff007fff007fff007fff007fffc0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ff007fff007fff007fff007fff007fff007fffc0c0c0c0c0c0808080ff00ffff00ffff00ffff00ffff00ffff00ffff00ff</ImageData>
+	</ImageDatas>
+	<Project ProjectGUID="{9B45E8E7-B6C1-4A54-B62A-D9F39019503B}" TargetNetId="5.75.145.248.1.1" ShowHideConfigurations="#x6">
+		<System>
+			<Tasks>
+				<Task Id="3" Priority="20" CycleTime="10000" AmsPort="350" AdtTasks="true">
+					<Name>PlcTask</Name>
+				</Task>
+			</Tasks>
+		</System>
+		<Plc>
+			<Project GUID="{E5EDB896-9AD4-4847-807B-95D6896AC042}" Name="Untitled1" PrjFilePath="Untitled1\Untitled1.plcproj" TmcFilePath="Untitled1\Untitled1.tmc" ReloadTmc="true" AmsPort="851" FileArchiveSettings="#x000e" SymbolicMapping="true">
+				<Instance Id="#x08502000" TcSmClass="TComPlcObjDef" KeepUnrestoredLinks="2" TmcPath="Untitled1\Untitled1.tmc" TmcHash="{35D009C9-55EE-A1C5-69F5-CCE5DC1638A1}">
+					<Name>Untitled1 Instance</Name>
+					<CLSID ClassFactory="TcPlc30">{08500001-0000-0000-F000-000000000064}</CLSID>
+					<Vars VarGrpType="1">
+						<Name>PlcTask Inputs</Name>
+						<Var>
+							<Name>MAIN.WcState</Name>
+							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>MAIN.EtherCATSlaveCount</Name>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>GVL_DMC.Axis1.DriveToPlc</Name>
+							<Type GUID="{0DE18E34-570B-EA73-24A8-9A8FB8CA912C}" Namespace="Tc3_DriveMotionControl">DRIVETOPLC_AXIS_REF</Type>
+						</Var>
+						<Var>
+							<Name>GVL_DMC.Axis1.WcState</Name>
+							<Type GUID="{FFC8CEBE-7BAB-7DE7-00F8-73225E662AD8}" Namespace="Tc3_DriveMotionControl">DRIVETOPLC_WCSTATE</Type>
+						</Var>
+						<Var>
+							<Name>GVL_DMC.Axis1.InfoData</Name>
+							<Type GUID="{8C06EC48-792C-69BC-DDCB-B0FE2DA05671}" Namespace="Tc3_DriveMotionControl">DRIVETOPLC_INFODATA</Type>
+						</Var>
+						<Var>
+							<Name>GVL_DMC.Axis2.DriveToPlc</Name>
+							<Type GUID="{0DE18E34-570B-EA73-24A8-9A8FB8CA912C}" Namespace="Tc3_DriveMotionControl">DRIVETOPLC_AXIS_REF</Type>
+						</Var>
+						<Var>
+							<Name>GVL_DMC.Axis2.WcState</Name>
+							<Type GUID="{FFC8CEBE-7BAB-7DE7-00F8-73225E662AD8}" Namespace="Tc3_DriveMotionControl">DRIVETOPLC_WCSTATE</Type>
+						</Var>
+						<Var>
+							<Name>GVL_DMC.Axis2.InfoData</Name>
+							<Type GUID="{8C06EC48-792C-69BC-DDCB-B0FE2DA05671}" Namespace="Tc3_DriveMotionControl">DRIVETOPLC_INFODATA</Type>
+						</Var>
+						<Var>
+							<Name>GVL_IO.iReadNozzleFlow</Name>
+							<Type>INT</Type>
+						</Var>
+						<Var>
+							<Name>GVL_IO.iReadNozzlePressure</Name>
+							<Type>INT</Type>
+						</Var>
+						<Var>
+							<Name>GVL_IO.iReadRegulatorFeedback</Name>
+							<Type>INT</Type>
+						</Var>
+						<Var>
+							<Name>GVL_IO.DI_1002_01</Name>
+							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>GVL_IO.DI_1002_02</Name>
+							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>GVL_IO.DI_1002_03</Name>
+							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>GVL_IO.DI_1002_04</Name>
+							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>GVL_IO.DI_1003_01</Name>
+							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>GVL_IO.DI_1003_02</Name>
+							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>GVL_IO.DI_1003_03</Name>
+							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>GVL_IO.DI_1003_04</Name>
+							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>GVL_IO.uiStepper1Statusword</Name>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>GVL_IO.udiStepper1Position</Name>
+							<Type>UDINT</Type>
+						</Var>
+						<Var>
+							<Name>GVL_IO.diStepper1FollowingError</Name>
+							<Type>DINT</Type>
+						</Var>
+						<Var>
+							<Name>GVL_IO.udiStepper2Position</Name>
+							<Type>UDINT</Type>
+						</Var>
+						<Var>
+							<Name>GVL_IO.uiStepper2Statusword</Name>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>GVL_IO.diStepper2FollowingError</Name>
+							<Type>DINT</Type>
+						</Var>
+					</Vars>
+					<Vars VarGrpType="2" AreaNo="1">
+						<Name>PlcTask Outputs</Name>
+						<Var>
+							<Name>GVL_DMC.Axis1.PlcToDrive</Name>
+							<Type GUID="{A65200DE-34DE-8610-A0C0-FC86E2E1B12B}" Namespace="Tc3_DriveMotionControl">PLCTODRIVE_AXIS_REF</Type>
+						</Var>
+						<Var>
+							<Name>GVL_DMC.Axis2.PlcToDrive</Name>
+							<Type GUID="{A65200DE-34DE-8610-A0C0-FC86E2E1B12B}" Namespace="Tc3_DriveMotionControl">PLCTODRIVE_AXIS_REF</Type>
+						</Var>
+						<Var>
+							<Name>GVL_IO.iSetRegulatorPressure</Name>
+							<Type>INT</Type>
+						</Var>
+						<Var>
+							<Name>GVL_IO.bNozzleOutput1</Name>
+							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>GVL_IO.bNozzleOutput2</Name>
+							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>GVL_IO.bNozzleOutput3</Name>
+							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>GVL_IO.bNozzleOutput4</Name>
+							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>GVL_IO.bNozzleOutput5</Name>
+							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>GVL_IO.bNozzleOutput6</Name>
+							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>GVL_IO.bTriggerCamera</Name>
+							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>GVL_IO.bTriggerLights</Name>
+							<Type>BOOL</Type>
+						</Var>
+					</Vars>
+					<Contexts>
+						<Context>
+							<Id>0</Id>
+							<Name>PlcTask</Name>
+							<ManualConfig>
+								<OTCID>#x02010030</OTCID>
+							</ManualConfig>
+							<Priority>20</Priority>
+							<CycleTime>1000000</CycleTime>
+						</Context>
+					</Contexts>
+					<TaskPouOids>
+						<TaskPouOid Prio="20" OTCID="#x08502001"/>
+					</TaskPouOids>
+				</Instance>
+			</Project>
+		</Plc>
+		<Io>
+			<Device Id="1" DevType="111" DevFlags="#x0003" AmsPort="28673" AmsNetId="5.75.145.248.2.1" RemoteName="Device 1 (EtherCAT)" InfoImageId="2">
+				<Name>Device 1 (EtherCAT)</Name>
+				<AddressInfo>
+					<Ccat>
+						<Address>-268435456</Address>
+						<Offset>131072</Offset>
+						<Size>8192</Size>
+						<BaseAddr>0</BaseAddr>
+						<BusNo>65535</BusNo>
+						<SlotNo>0</SlotNo>
+					</Ccat>
+				</AddressInfo>
+				<Image Id="1" AddrType="9" ImageType="3">
+					<Name>Image</Name>
+				</Image>
+				<Box Id="1" BoxType="9099">
+					<Name>Term 1 (EK1200)</Name>
+					<ImageId>1000</ImageId>
+					<EtherCAT PdiType="#x0100" CycleMBoxPollingTime="0" VendorId="#x00000002" ProductCode="#x04b02c52" RevisionNo="#x00001388" InfoDataState="false" PortPhys="49" MaxSlotCount="256" MaxSlotGroupCount="1" SlotPdoIncrement="1" SlotIndexIncrement="16" Type="EK1200-5000 EtherCAT Power supply (2A E-Bus)" Desc="EK1200" PortABoxInfo="#x00ffffff"/>
+					<Box Id="2" BoxType="9099" BoxFlags="#x00000020">
+						<Name>Term 2 (EL7062)</Name>
+						<ImageId>1001</ImageId>
+						<EtherCAT SlaveType="2" PdiType="#x0405" MboxDataLinkLayer="true" StateMBoxPolling="true" CycleMBoxPollingTime="0" CoeType="47" FoeType="1" VendorId="#x00000002" ProductCode="#x1b963052" RevisionNo="#x00100000" InfoDataAddr="true" InfoDataSoeDS401="true" InfoDataDcTimes="true" TimeoutMailbox2="2000" CheckRevisionNoType="3" PortPhys="51" SdoUploadWithMaxLength="true" MaxSlotCount="256" MaxSlotGroupCount="1" SlotPdoIncrement="1" SlotIndexIncrement="16" Type="EL7062-0000 2Ch. Stepper motor output stage (48V, 3A)" Desc="EL7062" PortABoxInfo="#x01000001">
+							<SyncMan>001000012600010001000000800000010001001026010000</SyncMan>
+							<SyncMan>001100012200010002000000800000010001001122010000</SyncMan>
+							<SyncMan>001250002400010003000000000000005000001224010000</SyncMan>
+							<SyncMan>001994002000010004000000000000009400001920010000</SyncMan>
+							<Fmmu>0000000000000000001200020100000001000000000000000000000000000000</Fmmu>
+							<Fmmu>0000000000000000001900010100000002000000000000000000000000000000</Fmmu>
+							<Fmmu>00000000000000000d0800010100000003000000000000000000000000000000</Fmmu>
+							<BootStrapData>0010f400f410f400</BootStrapData>
+							<DcData>0007000024f4000000000000000000000000ffff000000000000000000000000</DcData>
+							<DcMode>4443000000000000000000000000000044432d53796e6368726f6e00000000000000000000000000000000000000000024f400000000000000000000ffff00070000000000000000000000000000000000000000000000000000000000000000</DcMode>
+							<DcMode>53796e6368726f6e0000000000000000534d2d53796e6368726f6e000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000</DcMode>
+							<MBoxUserCmdData>004003000c0000000000000003000000000000000000000000000000000000002081f001040000000000100000</MBoxUserCmdData>
+							<MBoxUserCmdData>004003000a0000001f000000030010000000000000000000000000000000000020f31005020000000100456e61626c6520446961674d65737361676520617320656d657267656e637900</MBoxUserCmdData>
+							<Pdo Name="FB Position Channel 1" Index="#x1a00" Flags="#x0010" SyncMan="3">
+								<Entry Name="Position" Index="#x6000" Sub="#x11">
+									<Type>UDINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Statusword Channel 1" Index="#x1a01" Flags="#x0010" SyncMan="3">
+								<Entry Name="Statusword" Index="#x6010" Sub="#x01">
+									<Type>UINT</Type>
+									<Comment><![CDATA[Bit 0 : Ready to switch on
+Bit 1 : Switched on
+Bit 2 : Operation enabled
+Bit 3 : Fault
+Bit 4 : reserved
+Bit 5 : reserved
+Bit 6 : Switch on disabled
+Bit 7 : Warning
+Bit 8 + 9 : reserved
+Bit 10 : TxPDOToggle
+Bit 11 : Internal limit active
+Bit 12 : Drive follows the command value
+Bit 13 : Input cycle counter
+Bit 14 - 15 : reserved]]></Comment>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Velocity actual value Channel 1" Index="#x1a02" Flags="#x0010">
+								<Entry Name="Velocity actual value" Index="#x6010" Sub="#x07">
+									<Type>DINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Torque actual value Channel 1" Index="#x1a03" Flags="#x0010">
+								<Entry Name="Torque actual value" Index="#x6010" Sub="#x08">
+									<Type>INT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Info data 1 Channel 1" Index="#x1a04" Flags="#x0000">
+								<Entry Name="Info data 1" Index="#x6010" Sub="#x12">
+									<Type>UINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Info data 2 Channel 1" Index="#x1a05" Flags="#x0000">
+								<Entry Name="Info data 2" Index="#x6010" Sub="#x13">
+									<Type>UINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Following error actual value Channel 1" Index="#x1a06" Flags="#x0010" SyncMan="3">
+								<Entry Name="Following error actual value" Index="#x6010" Sub="#x06">
+									<Type>DINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="FB Touch probe status Channel 1" Index="#x1a07" Flags="#x0010">
+								<Entry Name="Touch probe status__TP1 Enable" Index="#x6001" Sub="#x01">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Touch probe status__TP1 Pos value stored" Index="#x6001" Sub="#x02">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Touch probe status__TP1 Neg value stored" Index="#x6001" Sub="#x03">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Touch probe status__">
+									<Type GUID="{18071995-0000-0000-0000-002000000004}">ARRAY [0..3] OF BIT</Type>
+								</Entry>
+								<Entry Name="Touch probe status__TP1 Input" Index="#x6001" Sub="#x08">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Touch probe status__TP2 Enable" Index="#x6001" Sub="#x09">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Touch probe status__TP2 Pos value stored" Index="#x6001" Sub="#x0a">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Touch probe status__TP2 Neg value stored" Index="#x6001" Sub="#x0b">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Touch probe status__">
+									<Type GUID="{18071995-0000-0000-0000-002000000004}">ARRAY [0..3] OF BIT</Type>
+								</Entry>
+								<Entry Name="Touch probe status__TP2 Input" Index="#x6001" Sub="#x10">
+									<Type>BIT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="FB Touch probe 1 pos position Channel 1" Index="#x1a08" Flags="#x0010">
+								<Entry Name="TP1 Pos position" Index="#x6001" Sub="#x11">
+									<Type>UDINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="FB Touch probe 1 neg position Channel 1" Index="#x1a09" Flags="#x0010">
+								<Entry Name="TP1 Neg position" Index="#x6001" Sub="#x12">
+									<Type>UDINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="FB Touch probe 2 pos position Channel 1" Index="#x1a0a" Flags="#x0010">
+								<Entry Name="TP2 Pos position" Index="#x6001" Sub="#x13">
+									<Type>UDINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="FB Touch probe 2 neg position Channel 1" Index="#x1a0b" Flags="#x0010">
+								<Entry Name="TP2 Neg position" Index="#x6001" Sub="#x14">
+									<Type>UDINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Info data 3 Channel 1" Index="#x1a0d" Flags="#x0000">
+								<Entry Name="Info data 3" Index="#x6010" Sub="#x14">
+									<Type>UINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Modes of operation display Channel 1" Index="#x1a0e" Flags="#x0010">
+								<Entry Name="Modes of operation display" Index="#x6010" Sub="#x03">
+									<Type>USINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Torque limitation status Channel 1" Index="#x1a0f" Flags="#x0010">
+								<Entry Name="Torque limitation status" Index="#x6010" Sub="#x15">
+									<Type>USINT</Type>
+									<Comment><![CDATA[Bit 0 : Torque demand value is equal to ramp input
+Bit 1 : High velocity limit active
+Bit 2 : Low velocity limit active
+Bit 3 - 7 : reserved]]></Comment>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DI Inputs Channel 1" Index="#x1a10" Flags="#x0010">
+								<Entry Name="Input 1" Index="#x6020" Sub="#x01">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Input 2" Index="#x6020" Sub="#x02">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry>
+									<Type GUID="{18071995-0000-0000-0000-002000000002}">ARRAY [0..1] OF BIT</Type>
+								</Entry>
+								<Entry Name="Encoder A" Index="#x6020" Sub="#x05">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Encoder B" Index="#x6020" Sub="#x06">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Encoder C" Index="#x6020" Sub="#x07">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry>
+									<Type GUID="{18071995-0000-0000-0000-002000000009}">ARRAY [0..8] OF BIT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="FB Touch probe 1 pos timestamp Channel 1" Index="#x1a11" Flags="#x0010">
+								<Entry Name="TP1 Pos timestamp" Index="#x6001" Sub="#x15">
+									<Type>UDINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="FB Touch probe 1 neg timestamp Channel 1" Index="#x1a12" Flags="#x0010">
+								<Entry Name="TP1 Neg timestamp" Index="#x6001" Sub="#x16">
+									<Type>UDINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="FB Touch probe 2 pos timestamp Channel 1" Index="#x1a13" Flags="#x0010">
+								<Entry Name="TP2 Pos timestamp" Index="#x6001" Sub="#x17">
+									<Type>UDINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="FB Touch probe 2 neg timestamp Channel 1" Index="#x1a14" Flags="#x0010">
+								<Entry Name="TP2 Neg timestamp" Index="#x6001" Sub="#x18">
+									<Type>UDINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="FB Secondary Position Channel 1" Index="#x1a15" Flags="#x0010">
+								<Entry Name="Secondary position" Index="#x6000" Sub="#x15">
+									<Type>UDINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DMC Inputs Channel 1" Index="#x1a60" Flags="#x0010" SyncMan="3">
+								<ExcludePdo>#x1a61</ExcludePdo>
+								<Entry Name="DMC__FeedbackStatus__">
+									<Type GUID="{18071995-0000-0000-0000-002000000001}">ARRAY [0..0] OF BIT</Type>
+								</Entry>
+								<Entry Name="DMC__FeedbackStatus__Latch extern valid" Index="#x6060" Sub="#x02">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__FeedbackStatus__Set counter done" Index="#x6060" Sub="#x03">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__FeedbackStatus__">
+									<Type GUID="{18071995-0000-0000-0000-002000000009}">ARRAY [0..8] OF BIT</Type>
+								</Entry>
+								<Entry Name="DMC__FeedbackStatus__Status of extern latch" Index="#x6060" Sub="#x0d">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__FeedbackStatus__">
+									<Type GUID="{18071995-0000-0000-0000-002000000003}">ARRAY [0..2] OF BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__Ready to enable" Index="#x6060" Sub="#x11">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__Ready" Index="#x6060" Sub="#x12">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__Warning" Index="#x6060" Sub="#x13">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__Error" Index="#x6060" Sub="#x14">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__Moving positive" Index="#x6060" Sub="#x15">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__Moving negative" Index="#x6060" Sub="#x16">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__">
+									<Type GUID="{18071995-0000-0000-0000-002000000005}">ARRAY [0..4] OF BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__Digital input 1" Index="#x6060" Sub="#x1c">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__Digital input 2" Index="#x6060" Sub="#x1d">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__">
+									<Type GUID="{18071995-0000-0000-0000-002000000003}">ARRAY [0..2] OF BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningStatus__Busy" Index="#x6060" Sub="#x21">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningStatus__In-Target" Index="#x6060" Sub="#x22">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningStatus__Warning" Index="#x6060" Sub="#x23">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningStatus__Error" Index="#x6060" Sub="#x24">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningStatus__Calibrated" Index="#x6060" Sub="#x25">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningStatus__Accelerate" Index="#x6060" Sub="#x26">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningStatus__Decelerate" Index="#x6060" Sub="#x27">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningStatus__Ready to execute" Index="#x6060" Sub="#x28">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningStatus__">
+									<Type GUID="{18071995-0000-0000-0000-002000000008}">ARRAY [0..0] OF BYTE</Type>
+								</Entry>
+								<Entry Name="DMC__Set position" Index="#x6060" Sub="#x31">
+									<Type>LINT</Type>
+								</Entry>
+								<Entry Name="DMC__Set velocity" Index="#x6060" Sub="#x32">
+									<Type>INT</Type>
+								</Entry>
+								<Entry Name="DMC__Actual drive time" Index="#x6060" Sub="#x33">
+									<Type>UDINT</Type>
+								</Entry>
+								<Entry Name="DMC__Actual position lag" Index="#x6060" Sub="#x34">
+									<Type>LINT</Type>
+								</Entry>
+								<Entry Name="DMC__Actual velocity" Index="#x6060" Sub="#x35">
+									<Type>INT</Type>
+								</Entry>
+								<Entry Name="DMC__Actual position" Index="#x6060" Sub="#x36">
+									<Type>LINT</Type>
+								</Entry>
+								<Entry Name="DMC__Error id" Index="#x6060" Sub="#x37">
+									<Type>UDINT</Type>
+								</Entry>
+								<Entry Name="DMC__Input cycle counter" Index="#x6060" Sub="#x38">
+									<Type>USINT</Type>
+								</Entry>
+								<Entry Name="DMC__Channel id" Index="#x6060" Sub="#x39">
+									<Type>USINT</Type>
+								</Entry>
+								<Entry Name="DMC__Latch value" Index="#x6060" Sub="#x3a">
+									<Type>LINT</Type>
+								</Entry>
+								<Entry Name="DMC__Cyclic info data 1" Index="#x6060" Sub="#x3b">
+									<Type>INT</Type>
+								</Entry>
+								<Entry Name="DMC__Cyclic info data 2" Index="#x6060" Sub="#x3c">
+									<Type>INT</Type>
+								</Entry>
+								<Entry Name="DMC__">
+									<Type GUID="{18071995-0000-0000-0000-002000000040}">ARRAY [0..7] OF BYTE</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DMC Inputs 32 Bit Channel 1" Index="#x1a61" Flags="#x0010">
+								<ExcludePdo>#x1a60</ExcludePdo>
+								<Entry Name="DMC__FeedbackStatus__">
+									<Type GUID="{18071995-0000-0000-0000-002000000001}">ARRAY [0..0] OF BIT</Type>
+								</Entry>
+								<Entry Name="DMC__FeedbackStatus__Latch extern valid" Index="#x6060" Sub="#x02">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__FeedbackStatus__Set counter done" Index="#x6060" Sub="#x03">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__FeedbackStatus__">
+									<Type GUID="{18071995-0000-0000-0000-002000000009}">ARRAY [0..8] OF BIT</Type>
+								</Entry>
+								<Entry Name="DMC__FeedbackStatus__Status of extern latch" Index="#x6060" Sub="#x0d">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__FeedbackStatus__">
+									<Type GUID="{18071995-0000-0000-0000-002000000003}">ARRAY [0..2] OF BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__Ready to enable" Index="#x6060" Sub="#x11">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__Ready" Index="#x6060" Sub="#x12">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__Warning" Index="#x6060" Sub="#x13">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__Error" Index="#x6060" Sub="#x14">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__Moving positive" Index="#x6060" Sub="#x15">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__Moving negative" Index="#x6060" Sub="#x16">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__">
+									<Type GUID="{18071995-0000-0000-0000-002000000005}">ARRAY [0..4] OF BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__Digital input 1" Index="#x6060" Sub="#x1c">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__Digital input 2" Index="#x6060" Sub="#x1d">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__">
+									<Type GUID="{18071995-0000-0000-0000-002000000003}">ARRAY [0..2] OF BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningStatus__Busy" Index="#x6060" Sub="#x21">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningStatus__In-Target" Index="#x6060" Sub="#x22">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningStatus__Warning" Index="#x6060" Sub="#x23">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningStatus__Error" Index="#x6060" Sub="#x24">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningStatus__Calibrated" Index="#x6060" Sub="#x25">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningStatus__Accelerate" Index="#x6060" Sub="#x26">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningStatus__Decelerate" Index="#x6060" Sub="#x27">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningStatus__Ready to execute" Index="#x6060" Sub="#x28">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningStatus__">
+									<Type GUID="{18071995-0000-0000-0000-002000000008}">ARRAY [0..0] OF BYTE</Type>
+								</Entry>
+								<Entry Name="DMC__Set position" Index="#x6060" Sub="#x31">
+									<Type>DINT</Type>
+								</Entry>
+								<Entry Name="DMC__">
+									<Type GUID="{18071995-0000-0000-0000-002000000020}">ARRAY [0..3] OF BYTE</Type>
+								</Entry>
+								<Entry Name="DMC__Set velocity" Index="#x6060" Sub="#x32">
+									<Type>INT</Type>
+								</Entry>
+								<Entry Name="DMC__Actual drive time" Index="#x6060" Sub="#x33">
+									<Type>UDINT</Type>
+								</Entry>
+								<Entry Name="DMC__Actual position lag" Index="#x6060" Sub="#x34">
+									<Type>DINT</Type>
+								</Entry>
+								<Entry Name="DMC__">
+									<Type GUID="{18071995-0000-0000-0000-002000000020}">ARRAY [0..3] OF BYTE</Type>
+								</Entry>
+								<Entry Name="DMC__Actual velocity" Index="#x6060" Sub="#x35">
+									<Type>INT</Type>
+								</Entry>
+								<Entry Name="DMC__Actual position" Index="#x6060" Sub="#x36">
+									<Type>DINT</Type>
+								</Entry>
+								<Entry Name="DMC__">
+									<Type GUID="{18071995-0000-0000-0000-002000000020}">ARRAY [0..3] OF BYTE</Type>
+								</Entry>
+								<Entry Name="DMC__Error id" Index="#x6060" Sub="#x37">
+									<Type>UDINT</Type>
+								</Entry>
+								<Entry Name="DMC__Input cycle counter" Index="#x6060" Sub="#x38">
+									<Type>USINT</Type>
+								</Entry>
+								<Entry Name="DMC__Channel id" Index="#x6060" Sub="#x39">
+									<Type>USINT</Type>
+								</Entry>
+								<Entry Name="DMC__Latch value" Index="#x6060" Sub="#x3a">
+									<Type>DINT</Type>
+								</Entry>
+								<Entry Name="DMC__">
+									<Type GUID="{18071995-0000-0000-0000-002000000020}">ARRAY [0..3] OF BYTE</Type>
+								</Entry>
+								<Entry Name="DMC__Cyclic info data 1" Index="#x6060" Sub="#x3b">
+									<Type>INT</Type>
+								</Entry>
+								<Entry Name="DMC__Cyclic info data 2" Index="#x6060" Sub="#x3c">
+									<Type>INT</Type>
+								</Entry>
+								<Entry Name="DMC__">
+									<Type GUID="{18071995-0000-0000-0000-002000000040}">ARRAY [0..7] OF BYTE</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="FB Position Channel 2" Index="#x1a80" Flags="#x0010" SyncMan="3">
+								<Entry Name="Position" Index="#x6100" Sub="#x11">
+									<Type>UDINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Statusword Channel 2" Index="#x1a81" Flags="#x0010" SyncMan="3">
+								<Entry Name="Statusword" Index="#x6110" Sub="#x01">
+									<Type>UINT</Type>
+									<Comment><![CDATA[Bit 0 : Ready to switch on
+Bit 1 : Switched on
+Bit 2 : Operation enabled
+Bit 3 : Fault
+Bit 4 : reserved
+Bit 5 : reserved
+Bit 6 : Switch on disabled
+Bit 7 : Warning
+Bit 8 + 9 : reserved
+Bit 10 : TxPDOToggle
+Bit 11 : Internal limit active
+Bit 12 : Drive follows the command value
+Bit 13 : Input cycle counter
+Bit 14 - 15 : reserved]]></Comment>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Velocity actual value Channel 2" Index="#x1a82" Flags="#x0010">
+								<Entry Name="Velocity actual value" Index="#x6110" Sub="#x07">
+									<Type>DINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Torque actual value Channel 2" Index="#x1a83" Flags="#x0010">
+								<Entry Name="Torque actual value" Index="#x6110" Sub="#x08">
+									<Type>INT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Info data 1 Channel 2" Index="#x1a84" Flags="#x0000">
+								<Entry Name="Info data 1" Index="#x6110" Sub="#x12">
+									<Type>UINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Info data 2 Channel 2" Index="#x1a85" Flags="#x0000">
+								<Entry Name="Info data 2" Index="#x6110" Sub="#x13">
+									<Type>UINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Following error actual value Channel 2" Index="#x1a86" Flags="#x0010" SyncMan="3">
+								<Entry Name="Following error actual value" Index="#x6110" Sub="#x06">
+									<Type>DINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="FB Touch probe status Channel 2" Index="#x1a87" Flags="#x0010">
+								<Entry Name="Touch probe status__TP1 Enable" Index="#x6101" Sub="#x01">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Touch probe status__TP1 Pos value stored" Index="#x6101" Sub="#x02">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Touch probe status__TP1 Neg value stored" Index="#x6101" Sub="#x03">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Touch probe status__">
+									<Type GUID="{18071995-0000-0000-0000-002000000004}">ARRAY [0..3] OF BIT</Type>
+								</Entry>
+								<Entry Name="Touch probe status__TP1 Input" Index="#x6101" Sub="#x08">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Touch probe status__TP2 Enable" Index="#x6101" Sub="#x09">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Touch probe status__TP2 Pos value stored" Index="#x6101" Sub="#x0a">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Touch probe status__TP2 Neg value stored" Index="#x6101" Sub="#x0b">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Touch probe status__">
+									<Type GUID="{18071995-0000-0000-0000-002000000004}">ARRAY [0..3] OF BIT</Type>
+								</Entry>
+								<Entry Name="Touch probe status__TP2 Input" Index="#x6101" Sub="#x10">
+									<Type>BIT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="FB Touch probe 1 pos position Channel 2" Index="#x1a88" Flags="#x0010">
+								<Entry Name="TP1 Pos position" Index="#x6101" Sub="#x11">
+									<Type>UDINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="FB Touch probe 1 neg position Channel 2" Index="#x1a89" Flags="#x0010">
+								<Entry Name="TP1 Neg position" Index="#x6101" Sub="#x12">
+									<Type>UDINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="FB Touch probe 2 pos position Channel 2" Index="#x1a8a" Flags="#x0010">
+								<Entry Name="TP2 Pos position" Index="#x6101" Sub="#x13">
+									<Type>UDINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="FB Touch probe 2 neg position Channel 2" Index="#x1a8b" Flags="#x0010">
+								<Entry Name="TP2 Neg position" Index="#x6101" Sub="#x14">
+									<Type>UDINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Info data 3 Channel 2" Index="#x1a8d" Flags="#x0000">
+								<Entry Name="Info data 3" Index="#x6110" Sub="#x14">
+									<Type>UINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Modes of operation display Channel 2" Index="#x1a8e" Flags="#x0010">
+								<Entry Name="Modes of operation display" Index="#x6110" Sub="#x03">
+									<Type>USINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Torque limitation status Channel 2" Index="#x1a8f" Flags="#x0010">
+								<Entry Name="Torque limitation status" Index="#x6110" Sub="#x15">
+									<Type>USINT</Type>
+									<Comment><![CDATA[Bit 0 : Torque demand value is equal to ramp input
+Bit 1 : High velocity limit active
+Bit 2 : Low velocity limit active
+Bit 3 - 7 : reserved]]></Comment>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DI Inputs Channel 2" Index="#x1a90" Flags="#x0010">
+								<Entry Name="Input 1" Index="#x6120" Sub="#x01">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Input 2" Index="#x6120" Sub="#x02">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry>
+									<Type GUID="{18071995-0000-0000-0000-002000000002}">ARRAY [0..1] OF BIT</Type>
+								</Entry>
+								<Entry Name="Encoder A" Index="#x6120" Sub="#x05">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Encoder B" Index="#x6120" Sub="#x06">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Encoder C" Index="#x6120" Sub="#x07">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry>
+									<Type GUID="{18071995-0000-0000-0000-002000000009}">ARRAY [0..8] OF BIT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="FB Touch probe 1 pos timestamp Channel 2" Index="#x1a91" Flags="#x0010">
+								<Entry Name="TP1 Pos timestamp" Index="#x6101" Sub="#x15">
+									<Type>UDINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="FB Touch probe 1 neg timestamp Channel 2" Index="#x1a92" Flags="#x0010">
+								<Entry Name="TP1 Neg timestamp" Index="#x6101" Sub="#x16">
+									<Type>UDINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="FB Touch probe 2 pos timestamp Channel 2" Index="#x1a93" Flags="#x0010">
+								<Entry Name="TP2 Pos timestamp" Index="#x6101" Sub="#x17">
+									<Type>UDINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="FB Touch probe 2 neg timestamp Channel 2" Index="#x1a94" Flags="#x0010">
+								<Entry Name="TP2 Neg timestamp" Index="#x6101" Sub="#x18">
+									<Type>UDINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="FB Secondary Position Channel 2" Index="#x1a95" Flags="#x0010">
+								<Entry Name="Secondary position" Index="#x6100" Sub="#x15">
+									<Type>UDINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DMC Inputs Channel 2" Index="#x1ae0" Flags="#x0010" SyncMan="3">
+								<ExcludePdo>#x1ae1</ExcludePdo>
+								<Entry Name="DMC__FeedbackStatus__">
+									<Type GUID="{18071995-0000-0000-0000-002000000001}">ARRAY [0..0] OF BIT</Type>
+								</Entry>
+								<Entry Name="DMC__FeedbackStatus__Latch extern valid" Index="#x6160" Sub="#x02">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__FeedbackStatus__Set counter done" Index="#x6160" Sub="#x03">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__FeedbackStatus__">
+									<Type GUID="{18071995-0000-0000-0000-002000000009}">ARRAY [0..8] OF BIT</Type>
+								</Entry>
+								<Entry Name="DMC__FeedbackStatus__Status of extern latch" Index="#x6160" Sub="#x0d">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__FeedbackStatus__">
+									<Type GUID="{18071995-0000-0000-0000-002000000003}">ARRAY [0..2] OF BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__Ready to enable" Index="#x6160" Sub="#x11">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__Ready" Index="#x6160" Sub="#x12">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__Warning" Index="#x6160" Sub="#x13">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__Error" Index="#x6160" Sub="#x14">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__Moving positive" Index="#x6160" Sub="#x15">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__Moving negative" Index="#x6160" Sub="#x16">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__">
+									<Type GUID="{18071995-0000-0000-0000-002000000005}">ARRAY [0..4] OF BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__Digital input 1" Index="#x6160" Sub="#x1c">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__Digital input 2" Index="#x6160" Sub="#x1d">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__">
+									<Type GUID="{18071995-0000-0000-0000-002000000003}">ARRAY [0..2] OF BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningStatus__Busy" Index="#x6160" Sub="#x21">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningStatus__In-Target" Index="#x6160" Sub="#x22">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningStatus__Warning" Index="#x6160" Sub="#x23">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningStatus__Error" Index="#x6160" Sub="#x24">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningStatus__Calibrated" Index="#x6160" Sub="#x25">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningStatus__Accelerate" Index="#x6160" Sub="#x26">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningStatus__Decelerate" Index="#x6160" Sub="#x27">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningStatus__Ready to execute" Index="#x6160" Sub="#x28">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningStatus__">
+									<Type GUID="{18071995-0000-0000-0000-002000000008}">ARRAY [0..0] OF BYTE</Type>
+								</Entry>
+								<Entry Name="DMC__Set position" Index="#x6160" Sub="#x31">
+									<Type>LINT</Type>
+								</Entry>
+								<Entry Name="DMC__Set velocity" Index="#x6160" Sub="#x32">
+									<Type>INT</Type>
+								</Entry>
+								<Entry Name="DMC__Actual drive time" Index="#x6160" Sub="#x33">
+									<Type>UDINT</Type>
+								</Entry>
+								<Entry Name="DMC__Actual position lag" Index="#x6160" Sub="#x34">
+									<Type>LINT</Type>
+								</Entry>
+								<Entry Name="DMC__Actual velocity" Index="#x6160" Sub="#x35">
+									<Type>INT</Type>
+								</Entry>
+								<Entry Name="DMC__Actual position" Index="#x6160" Sub="#x36">
+									<Type>LINT</Type>
+								</Entry>
+								<Entry Name="DMC__Error id" Index="#x6160" Sub="#x37">
+									<Type>UDINT</Type>
+								</Entry>
+								<Entry Name="DMC__Input cycle counter" Index="#x6160" Sub="#x38">
+									<Type>USINT</Type>
+								</Entry>
+								<Entry Name="DMC__Channel id" Index="#x6160" Sub="#x39">
+									<Type>USINT</Type>
+								</Entry>
+								<Entry Name="DMC__Latch value" Index="#x6160" Sub="#x3a">
+									<Type>LINT</Type>
+								</Entry>
+								<Entry Name="DMC__Cyclic info data 1" Index="#x6160" Sub="#x3b">
+									<Type>INT</Type>
+								</Entry>
+								<Entry Name="DMC__Cyclic info data 2" Index="#x6160" Sub="#x3c">
+									<Type>INT</Type>
+								</Entry>
+								<Entry Name="DMC__">
+									<Type GUID="{18071995-0000-0000-0000-002000000040}">ARRAY [0..7] OF BYTE</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DMC Inputs 32 Bit Channel 2" Index="#x1ae1" Flags="#x0010">
+								<ExcludePdo>#x1ae0</ExcludePdo>
+								<Entry Name="DMC__FeedbackStatus__">
+									<Type GUID="{18071995-0000-0000-0000-002000000001}">ARRAY [0..0] OF BIT</Type>
+								</Entry>
+								<Entry Name="DMC__FeedbackStatus__Latch extern valid" Index="#x6160" Sub="#x02">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__FeedbackStatus__Set counter done" Index="#x6160" Sub="#x03">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__FeedbackStatus__">
+									<Type GUID="{18071995-0000-0000-0000-002000000009}">ARRAY [0..8] OF BIT</Type>
+								</Entry>
+								<Entry Name="DMC__FeedbackStatus__Status of extern latch" Index="#x6160" Sub="#x0d">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__FeedbackStatus__">
+									<Type GUID="{18071995-0000-0000-0000-002000000003}">ARRAY [0..2] OF BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__Ready to enable" Index="#x6160" Sub="#x11">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__Ready" Index="#x6160" Sub="#x12">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__Warning" Index="#x6160" Sub="#x13">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__Error" Index="#x6160" Sub="#x14">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__Moving positive" Index="#x6160" Sub="#x15">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__Moving negative" Index="#x6160" Sub="#x16">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__">
+									<Type GUID="{18071995-0000-0000-0000-002000000005}">ARRAY [0..4] OF BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__Digital input 1" Index="#x6160" Sub="#x1c">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__Digital input 2" Index="#x6160" Sub="#x1d">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveStatus__">
+									<Type GUID="{18071995-0000-0000-0000-002000000003}">ARRAY [0..2] OF BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningStatus__Busy" Index="#x6160" Sub="#x21">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningStatus__In-Target" Index="#x6160" Sub="#x22">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningStatus__Warning" Index="#x6160" Sub="#x23">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningStatus__Error" Index="#x6160" Sub="#x24">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningStatus__Calibrated" Index="#x6160" Sub="#x25">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningStatus__Accelerate" Index="#x6160" Sub="#x26">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningStatus__Decelerate" Index="#x6160" Sub="#x27">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningStatus__Ready to execute" Index="#x6160" Sub="#x28">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningStatus__">
+									<Type GUID="{18071995-0000-0000-0000-002000000008}">ARRAY [0..0] OF BYTE</Type>
+								</Entry>
+								<Entry Name="DMC__Set position" Index="#x6160" Sub="#x31">
+									<Type>DINT</Type>
+								</Entry>
+								<Entry Name="DMC__">
+									<Type GUID="{18071995-0000-0000-0000-002000000020}">ARRAY [0..3] OF BYTE</Type>
+								</Entry>
+								<Entry Name="DMC__Set velocity" Index="#x6160" Sub="#x32">
+									<Type>INT</Type>
+								</Entry>
+								<Entry Name="DMC__Actual drive time" Index="#x6160" Sub="#x33">
+									<Type>UDINT</Type>
+								</Entry>
+								<Entry Name="DMC__Actual position lag" Index="#x6160" Sub="#x34">
+									<Type>DINT</Type>
+								</Entry>
+								<Entry Name="DMC__">
+									<Type GUID="{18071995-0000-0000-0000-002000000020}">ARRAY [0..3] OF BYTE</Type>
+								</Entry>
+								<Entry Name="DMC__Actual velocity" Index="#x6160" Sub="#x35">
+									<Type>INT</Type>
+								</Entry>
+								<Entry Name="DMC__Actual position" Index="#x6160" Sub="#x36">
+									<Type>DINT</Type>
+								</Entry>
+								<Entry Name="DMC__">
+									<Type GUID="{18071995-0000-0000-0000-002000000020}">ARRAY [0..3] OF BYTE</Type>
+								</Entry>
+								<Entry Name="DMC__Error id" Index="#x6160" Sub="#x37">
+									<Type>UDINT</Type>
+								</Entry>
+								<Entry Name="DMC__Input cycle counter" Index="#x6160" Sub="#x38">
+									<Type>USINT</Type>
+								</Entry>
+								<Entry Name="DMC__Channel id" Index="#x6160" Sub="#x39">
+									<Type>USINT</Type>
+								</Entry>
+								<Entry Name="DMC__Latch value" Index="#x6160" Sub="#x3a">
+									<Type>DINT</Type>
+								</Entry>
+								<Entry Name="DMC__">
+									<Type GUID="{18071995-0000-0000-0000-002000000020}">ARRAY [0..3] OF BYTE</Type>
+								</Entry>
+								<Entry Name="DMC__Cyclic info data 1" Index="#x6160" Sub="#x3b">
+									<Type>INT</Type>
+								</Entry>
+								<Entry Name="DMC__Cyclic info data 2" Index="#x6160" Sub="#x3c">
+									<Type>INT</Type>
+								</Entry>
+								<Entry Name="DMC__">
+									<Type GUID="{18071995-0000-0000-0000-002000000040}">ARRAY [0..7] OF BYTE</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Controlword Channel 1" Index="#x1600" InOut="1" Flags="#x0010">
+								<Entry Name="Controlword" Index="#x7010" Sub="#x01">
+									<Type>UINT</Type>
+									<Comment><![CDATA[Bit 0 : Switch on
+Bit 1 : Enable voltage
+Bit 2 : reserved
+Bit 3 : Enable operation
+Bit 4 - 6 : reserved
+Bit 7 : Fault reset
+Bit 8 - 15 : reserved]]></Comment>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Target velocity Channel 1" Index="#x1601" InOut="1" Flags="#x0010">
+								<Entry Name="Target velocity" Index="#x7010" Sub="#x06">
+									<Type>DINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Target torque Channel 1" Index="#x1602" InOut="1" Flags="#x0010">
+								<Entry Name="Target torque" Index="#x7010" Sub="#x09">
+									<Type>INT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Commutation angle Channel 1" Index="#x1603" InOut="1" Flags="#x0010">
+								<Entry Name="Commutation angle" Index="#x7010" Sub="#x0e">
+									<Type>UINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Torque limitation Channel 1" Index="#x1604" InOut="1" Flags="#x0010">
+								<Entry Name="Torque limitation" Index="#x7010" Sub="#x0b">
+									<Type>UINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Torque offset Channel 1" Index="#x1605" InOut="1" Flags="#x0010">
+								<Entry Name="Torque offset" Index="#x7010" Sub="#x0a">
+									<Type>INT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Target position Channel 1" Index="#x1606" InOut="1" Flags="#x0010">
+								<Entry Name="Target position" Index="#x7010" Sub="#x05">
+									<Type>UDINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="FB Touch probe control Channel 1" Index="#x1607" InOut="1" Flags="#x0010">
+								<Entry Name="Touch probe function__TP1 Enable" Index="#x7001" Sub="#x01">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Touch probe function__TP1 Continous" Index="#x7001" Sub="#x02">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Touch probe function__TP1 Trigger mode" Index="#x7001" Sub="#x03">
+									<Type>BIT2</Type>
+								</Entry>
+								<Entry Name="Touch probe function__TP1 Enable pos edge" Index="#x7001" Sub="#x05">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Touch probe function__TP1 Enable neg edge" Index="#x7001" Sub="#x06">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Touch probe function__">
+									<Type GUID="{18071995-0000-0000-0000-002000000002}">ARRAY [0..1] OF BIT</Type>
+								</Entry>
+								<Entry Name="Touch probe function__TP2 Enable" Index="#x7001" Sub="#x09">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Touch probe function__TP2 Continous" Index="#x7001" Sub="#x0a">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Touch probe function__TP2 Trigger mode" Index="#x7001" Sub="#x0b">
+									<Type>BIT2</Type>
+								</Entry>
+								<Entry Name="Touch probe function__TP2 Enable pos edge" Index="#x7001" Sub="#x0d">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Touch probe function__TP2 Enable neg edge" Index="#x7001" Sub="#x0e">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Touch probe function__">
+									<Type GUID="{18071995-0000-0000-0000-002000000002}">ARRAY [0..1] OF BIT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Modes of operation Channel 1" Index="#x1608" InOut="1" Flags="#x0010">
+								<Entry Name="Modes of operation" Index="#x7010" Sub="#x03">
+									<Type>USINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Velocity offset Channel 1" Index="#x1609" InOut="1" Flags="#x0010">
+								<Entry Name="Velocity offset" Index="#x7010" Sub="#x0f">
+									<Type>DINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Positive torque limit value Channel 1" Index="#x160a" InOut="1" Flags="#x0010">
+								<Entry Name="Positive torque limit value" Index="#x7010" Sub="#x10">
+									<Type>UINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Negative torque limit value Channel 1" Index="#x160b" InOut="1" Flags="#x0010">
+								<Entry Name="Negative torque limit value" Index="#x7010" Sub="#x11">
+									<Type>UINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Low velocity limit value Channel 1" Index="#x160c" InOut="1" Flags="#x0010">
+								<Entry Name="Low velocity limit value" Index="#x7010" Sub="#x12">
+									<Type>DINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV High velocity limit value Channel 1" Index="#x160d" InOut="1" Flags="#x0010">
+								<Entry Name="High velocity limit value" Index="#x7010" Sub="#x13">
+									<Type>DINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DMC Outputs Channel 1" Index="#x1660" InOut="1" Flags="#x0010" SyncMan="2">
+								<ExcludePdo>#x1661</ExcludePdo>
+								<Entry Name="DMC__FeedbackControl__">
+									<Type GUID="{18071995-0000-0000-0000-002000000001}">ARRAY [0..0] OF BIT</Type>
+								</Entry>
+								<Entry Name="DMC__FeedbackControl__Enable latch extern on positive edge" Index="#x7060" Sub="#x02">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__FeedbackControl__Set counter" Index="#x7060" Sub="#x03">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__FeedbackControl__Enable latch extern on negative edge" Index="#x7060" Sub="#x04">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__FeedbackControl__">
+									<Type GUID="{18071995-0000-0000-0000-00200000000C}">ARRAY [0..11] OF BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveControl__Enable" Index="#x7060" Sub="#x11">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveControl__Reset" Index="#x7060" Sub="#x12">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveControl__">
+									<Type GUID="{18071995-0000-0000-0000-00200000000E}">ARRAY [0..13] OF BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningControl__Execute" Index="#x7060" Sub="#x21">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningControl__Emergency stop" Index="#x7060" Sub="#x22">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningControl__">
+									<Type GUID="{18071995-0000-0000-0000-00200000000E}">ARRAY [0..13] OF BIT</Type>
+								</Entry>
+								<Entry Name="DMC__Set counter value" Index="#x7060" Sub="#x31">
+									<Type>LINT</Type>
+								</Entry>
+								<Entry Name="DMC__Target position" Index="#x7060" Sub="#x32">
+									<Type>LINT</Type>
+								</Entry>
+								<Entry Name="DMC__Target velocity" Index="#x7060" Sub="#x33">
+									<Type>INT</Type>
+								</Entry>
+								<Entry Name="DMC__Start type" Index="#x7060" Sub="#x34">
+									<Type>UINT</Type>
+								</Entry>
+								<Entry Name="DMC__Target acceleration" Index="#x7060" Sub="#x35">
+									<Type>UINT</Type>
+								</Entry>
+								<Entry Name="DMC__Target deceleration" Index="#x7060" Sub="#x36">
+									<Type>UINT</Type>
+								</Entry>
+								<Entry Name="DMC__">
+									<Type GUID="{18071995-0000-0000-0000-002000000050}">ARRAY [0..9] OF BYTE</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DMC Outputs 32 Bit Channel 1" Index="#x1661" InOut="1" Flags="#x0010">
+								<ExcludePdo>#x1660</ExcludePdo>
+								<Entry Name="DMC__FeedbackControl__">
+									<Type GUID="{18071995-0000-0000-0000-002000000001}">ARRAY [0..0] OF BIT</Type>
+								</Entry>
+								<Entry Name="DMC__FeedbackControl__Enable latch extern on positive edge" Index="#x7060" Sub="#x02">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__FeedbackControl__Set counter" Index="#x7060" Sub="#x03">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__FeedbackControl__Enable latch extern on negative edge" Index="#x7060" Sub="#x04">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__FeedbackControl__">
+									<Type GUID="{18071995-0000-0000-0000-00200000000C}">ARRAY [0..11] OF BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveControl__Enable" Index="#x7060" Sub="#x11">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveControl__Reset" Index="#x7060" Sub="#x12">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveControl__">
+									<Type GUID="{18071995-0000-0000-0000-00200000000E}">ARRAY [0..13] OF BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningControl__Execute" Index="#x7060" Sub="#x21">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningControl__Emergency stop" Index="#x7060" Sub="#x22">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningControl__">
+									<Type GUID="{18071995-0000-0000-0000-00200000000E}">ARRAY [0..13] OF BIT</Type>
+								</Entry>
+								<Entry Name="DMC__Set counter value" Index="#x7060" Sub="#x31">
+									<Type>DINT</Type>
+								</Entry>
+								<Entry Name="DMC__">
+									<Type GUID="{18071995-0000-0000-0000-002000000020}">ARRAY [0..3] OF BYTE</Type>
+								</Entry>
+								<Entry Name="DMC__Target position" Index="#x7060" Sub="#x32">
+									<Type>DINT</Type>
+								</Entry>
+								<Entry Name="DMC__">
+									<Type GUID="{18071995-0000-0000-0000-002000000020}">ARRAY [0..3] OF BYTE</Type>
+								</Entry>
+								<Entry Name="DMC__Target velocity" Index="#x7060" Sub="#x33">
+									<Type>INT</Type>
+								</Entry>
+								<Entry Name="DMC__Start type" Index="#x7060" Sub="#x34">
+									<Type>UINT</Type>
+								</Entry>
+								<Entry Name="DMC__Target acceleration" Index="#x7060" Sub="#x35">
+									<Type>UINT</Type>
+								</Entry>
+								<Entry Name="DMC__Target deceleration" Index="#x7060" Sub="#x36">
+									<Type>UINT</Type>
+								</Entry>
+								<Entry Name="DMC__">
+									<Type GUID="{18071995-0000-0000-0000-002000000050}">ARRAY [0..9] OF BYTE</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Controlword Channel 2" Index="#x1680" InOut="1" Flags="#x0010">
+								<Entry Name="Controlword" Index="#x7110" Sub="#x01">
+									<Type>UINT</Type>
+									<Comment><![CDATA[Bit 0 : Switch on
+Bit 1 : Enable voltage
+Bit 2 : reserved
+Bit 3 : Enable operation
+Bit 4 - 6 : reserved
+Bit 7 : Fault reset
+Bit 8 - 15 : reserved]]></Comment>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Target velocity Channel 2" Index="#x1681" InOut="1" Flags="#x0010">
+								<Entry Name="Target velocity" Index="#x7110" Sub="#x06">
+									<Type>DINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Target torque Channel 2" Index="#x1682" InOut="1" Flags="#x0010">
+								<Entry Name="Target torque" Index="#x7110" Sub="#x09">
+									<Type>INT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Commutation angle Channel 2" Index="#x1683" InOut="1" Flags="#x0010">
+								<Entry Name="Commutation angle" Index="#x7110" Sub="#x0e">
+									<Type>UINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Torque limitation Channel 2" Index="#x1684" InOut="1" Flags="#x0010">
+								<Entry Name="Torque limitation" Index="#x7110" Sub="#x0b">
+									<Type>UINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Torque offset Channel 2" Index="#x1685" InOut="1" Flags="#x0010">
+								<Entry Name="Torque offset" Index="#x7110" Sub="#x0a">
+									<Type>INT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Target position Channel 2" Index="#x1686" InOut="1" Flags="#x0010">
+								<Entry Name="Target position" Index="#x7110" Sub="#x05">
+									<Type>UDINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="FB Touch probe control Channel 2" Index="#x1687" InOut="1" Flags="#x0010">
+								<Entry Name="Touch probe function__TP1 Enable" Index="#x7101" Sub="#x01">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Touch probe function__TP1 Continous" Index="#x7101" Sub="#x02">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Touch probe function__TP1 Trigger mode" Index="#x7101" Sub="#x03">
+									<Type>BIT2</Type>
+								</Entry>
+								<Entry Name="Touch probe function__TP1 Enable pos edge" Index="#x7101" Sub="#x05">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Touch probe function__TP1 Enable neg edge" Index="#x7101" Sub="#x06">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Touch probe function__">
+									<Type GUID="{18071995-0000-0000-0000-002000000002}">ARRAY [0..1] OF BIT</Type>
+								</Entry>
+								<Entry Name="Touch probe function__TP2 Enable" Index="#x7101" Sub="#x09">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Touch probe function__TP2 Continous" Index="#x7101" Sub="#x0a">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Touch probe function__TP2 Trigger mode" Index="#x7101" Sub="#x0b">
+									<Type>BIT2</Type>
+								</Entry>
+								<Entry Name="Touch probe function__TP2 Enable pos edge" Index="#x7101" Sub="#x0d">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Touch probe function__TP2 Enable neg edge" Index="#x7101" Sub="#x0e">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Touch probe function__">
+									<Type GUID="{18071995-0000-0000-0000-002000000002}">ARRAY [0..1] OF BIT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Modes of operation Channel 2" Index="#x1688" InOut="1" Flags="#x0010">
+								<Entry Name="Modes of operation" Index="#x7110" Sub="#x03">
+									<Type>USINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Velocity offset Channel 2" Index="#x1689" InOut="1" Flags="#x0010">
+								<Entry Name="Velocity offset" Index="#x7110" Sub="#x0f">
+									<Type>DINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Positive torque limit value Channel 2" Index="#x168a" InOut="1" Flags="#x0010">
+								<Entry Name="Positive torque limit value" Index="#x7110" Sub="#x10">
+									<Type>UINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Negative torque limit value Channel 2" Index="#x168b" InOut="1" Flags="#x0010">
+								<Entry Name="Negative torque limit value" Index="#x7110" Sub="#x11">
+									<Type>UINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV Low velocity limit value Channel 2" Index="#x168c" InOut="1" Flags="#x0010">
+								<Entry Name="Low velocity limit value" Index="#x7110" Sub="#x12">
+									<Type>DINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DRV High velocity limit value Channel 2" Index="#x168d" InOut="1" Flags="#x0010">
+								<Entry Name="High velocity limit value" Index="#x7110" Sub="#x13">
+									<Type>DINT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DMC Outputs Channel 2" Index="#x16e0" InOut="1" Flags="#x0010" SyncMan="2">
+								<ExcludePdo>#x16e1</ExcludePdo>
+								<Entry Name="DMC__FeedbackControl__">
+									<Type GUID="{18071995-0000-0000-0000-002000000001}">ARRAY [0..0] OF BIT</Type>
+								</Entry>
+								<Entry Name="DMC__FeedbackControl__Enable latch extern on positive edge" Index="#x7160" Sub="#x02">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__FeedbackControl__Set counter" Index="#x7160" Sub="#x03">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__FeedbackControl__Enable latch extern on negative edge" Index="#x7160" Sub="#x04">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__FeedbackControl__">
+									<Type GUID="{18071995-0000-0000-0000-00200000000C}">ARRAY [0..11] OF BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveControl__Enable" Index="#x7160" Sub="#x11">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveControl__Reset" Index="#x7160" Sub="#x12">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveControl__">
+									<Type GUID="{18071995-0000-0000-0000-00200000000E}">ARRAY [0..13] OF BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningControl__Execute" Index="#x7160" Sub="#x21">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningControl__Emergency stop" Index="#x7160" Sub="#x22">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningControl__">
+									<Type GUID="{18071995-0000-0000-0000-00200000000E}">ARRAY [0..13] OF BIT</Type>
+								</Entry>
+								<Entry Name="DMC__Set counter value" Index="#x7160" Sub="#x31">
+									<Type>LINT</Type>
+								</Entry>
+								<Entry Name="DMC__Target position" Index="#x7160" Sub="#x32">
+									<Type>LINT</Type>
+								</Entry>
+								<Entry Name="DMC__Target velocity" Index="#x7160" Sub="#x33">
+									<Type>INT</Type>
+								</Entry>
+								<Entry Name="DMC__Start type" Index="#x7160" Sub="#x34">
+									<Type>UINT</Type>
+								</Entry>
+								<Entry Name="DMC__Target acceleration" Index="#x7160" Sub="#x35">
+									<Type>UINT</Type>
+								</Entry>
+								<Entry Name="DMC__Target deceleration" Index="#x7160" Sub="#x36">
+									<Type>UINT</Type>
+								</Entry>
+								<Entry Name="DMC__">
+									<Type GUID="{18071995-0000-0000-0000-002000000050}">ARRAY [0..9] OF BYTE</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="DMC Outputs 32 Bit Channel 2" Index="#x16e1" InOut="1" Flags="#x0010">
+								<ExcludePdo>#x16e0</ExcludePdo>
+								<Entry Name="DMC__FeedbackControl__">
+									<Type GUID="{18071995-0000-0000-0000-002000000001}">ARRAY [0..0] OF BIT</Type>
+								</Entry>
+								<Entry Name="DMC__FeedbackControl__Enable latch extern on positive edge" Index="#x7160" Sub="#x02">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__FeedbackControl__Set counter" Index="#x7160" Sub="#x03">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__FeedbackControl__Enable latch extern on negative edge" Index="#x7160" Sub="#x04">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__FeedbackControl__">
+									<Type GUID="{18071995-0000-0000-0000-00200000000C}">ARRAY [0..11] OF BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveControl__Enable" Index="#x7160" Sub="#x11">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveControl__Reset" Index="#x7160" Sub="#x12">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__DriveControl__">
+									<Type GUID="{18071995-0000-0000-0000-00200000000E}">ARRAY [0..13] OF BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningControl__Execute" Index="#x7160" Sub="#x21">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningControl__Emergency stop" Index="#x7160" Sub="#x22">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="DMC__PositioningControl__">
+									<Type GUID="{18071995-0000-0000-0000-00200000000E}">ARRAY [0..13] OF BIT</Type>
+								</Entry>
+								<Entry Name="DMC__Set counter value" Index="#x7160" Sub="#x31">
+									<Type>DINT</Type>
+								</Entry>
+								<Entry Name="DMC__">
+									<Type GUID="{18071995-0000-0000-0000-002000000020}">ARRAY [0..3] OF BYTE</Type>
+								</Entry>
+								<Entry Name="DMC__Target position" Index="#x7160" Sub="#x32">
+									<Type>DINT</Type>
+								</Entry>
+								<Entry Name="DMC__">
+									<Type GUID="{18071995-0000-0000-0000-002000000020}">ARRAY [0..3] OF BYTE</Type>
+								</Entry>
+								<Entry Name="DMC__Target velocity" Index="#x7160" Sub="#x33">
+									<Type>INT</Type>
+								</Entry>
+								<Entry Name="DMC__Start type" Index="#x7160" Sub="#x34">
+									<Type>UINT</Type>
+								</Entry>
+								<Entry Name="DMC__Target acceleration" Index="#x7160" Sub="#x35">
+									<Type>UINT</Type>
+								</Entry>
+								<Entry Name="DMC__Target deceleration" Index="#x7160" Sub="#x36">
+									<Type>UINT</Type>
+								</Entry>
+								<Entry Name="DMC__">
+									<Type GUID="{18071995-0000-0000-0000-002000000050}">ARRAY [0..9] OF BYTE</Type>
+								</Entry>
+							</Pdo>
+							<CoeProfile ProfileNo="33624969" DisplayName="Ch 1 - Servo interf" ChannelGroup="1"/>
+							<CoeProfile ProfileNo="48632713" DisplayName="Ch 1 - Servo interf" ChannelGroup="1"/>
+							<CoeProfile ProfileNo="6558601" ChannelGroup="1"/>
+							<CoeProfile ProfileNo="5001"/>
+							<CoeProfile ProfileNo="5001"/>
+							<CoeProfile ProfileNo="5001"/>
+							<CoeProfile ProfileNo="49157001" ChannelGroup="1"/>
+							<CoeProfile ProfileNo="5001"/>
+							<CoeProfile ProfileNo="5001"/>
+							<CoeProfile ProfileNo="5001"/>
+							<CoeProfile ProfileNo="5001"/>
+							<CoeProfile ProfileNo="5001"/>
+							<CoeProfile ProfileNo="5001"/>
+							<CoeProfile ProfileNo="5001"/>
+							<CoeProfile ProfileNo="5001"/>
+							<CoeProfile ProfileNo="5001"/>
+							<CoeProfile ProfileNo="33624969" DisplayName="Ch 2 - Servo interf" ChannelGroup="2"/>
+							<CoeProfile ProfileNo="48632713" DisplayName="Ch 2 - Servo interf" ChannelGroup="2"/>
+							<CoeProfile ProfileNo="6558601" ChannelGroup="2"/>
+							<CoeProfile ProfileNo="5001"/>
+							<CoeProfile ProfileNo="5001"/>
+							<CoeProfile ProfileNo="5001"/>
+							<CoeProfile ProfileNo="49157001" ChannelGroup="2"/>
+						</EtherCAT>
+					</Box>
+					<Box Id="3" BoxType="9099">
+						<Name>Term 3 (EL1014)</Name>
+						<ImageId>1002</ImageId>
+						<EtherCAT SlaveType="1" PdiType="#x0104" CycleMBoxPollingTime="0" VendorId="#x00000002" ProductCode="#x03f63052" RevisionNo="#x00130000" RepeatSupport="true" CheckRevisionNoType="3" PortPhys="51" MaxSlotCount="256" MaxSlotGroupCount="1" SlotPdoIncrement="1" SlotIndexIncrement="16" Type="EL1014 4Ch. Dig. Input 24V, 10µs" Desc="EL1014" PortABoxInfo="#x01000002">
+							<SyncMan>001001000000010004000000000000000100001000010000</SyncMan>
+							<Fmmu>0000000000000000001000010100000002000000000000000000000000000000</Fmmu>
+							<Pdo Name="Channel 1" Index="#x1a00" Flags="#x0011" SyncMan="0">
+								<Entry Name="Input" Index="#x6000" Sub="#x01">
+									<Type>BIT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="Channel 2" Index="#x1a01" Flags="#x0011" SyncMan="0">
+								<Entry Name="Input" Index="#x6010" Sub="#x01">
+									<Type>BIT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="Channel 3" Index="#x1a02" Flags="#x0011" SyncMan="0">
+								<Entry Name="Input" Index="#x6020" Sub="#x01">
+									<Type>BIT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="Channel 4" Index="#x1a03" Flags="#x0011" SyncMan="0">
+								<Entry Name="Input" Index="#x6030" Sub="#x01">
+									<Type>BIT</Type>
+								</Entry>
+							</Pdo>
+						</EtherCAT>
+					</Box>
+					<Box Id="4" BoxType="9099">
+						<Name>Term 4 (EL1014)</Name>
+						<ImageId>1002</ImageId>
+						<EtherCAT SlaveType="1" PdiType="#x0104" CycleMBoxPollingTime="0" VendorId="#x00000002" ProductCode="#x03f63052" RevisionNo="#x00130000" RepeatSupport="true" CheckRevisionNoType="3" PortPhys="51" MaxSlotCount="256" MaxSlotGroupCount="1" SlotPdoIncrement="1" SlotIndexIncrement="16" Type="EL1014 4Ch. Dig. Input 24V, 10µs" Desc="EL1014" PortABoxInfo="#x01000003">
+							<SyncMan>001001000000010004000000000000000100001000010000</SyncMan>
+							<Fmmu>0000000000000000001000010100000002000000000000000000000000000000</Fmmu>
+							<Pdo Name="Channel 1" Index="#x1a00" Flags="#x0011" SyncMan="0">
+								<Entry Name="Input" Index="#x6000" Sub="#x01">
+									<Type>BIT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="Channel 2" Index="#x1a01" Flags="#x0011" SyncMan="0">
+								<Entry Name="Input" Index="#x6010" Sub="#x01">
+									<Type>BIT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="Channel 3" Index="#x1a02" Flags="#x0011" SyncMan="0">
+								<Entry Name="Input" Index="#x6020" Sub="#x01">
+									<Type>BIT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="Channel 4" Index="#x1a03" Flags="#x0011" SyncMan="0">
+								<Entry Name="Input" Index="#x6030" Sub="#x01">
+									<Type>BIT</Type>
+								</Entry>
+							</Pdo>
+						</EtherCAT>
+					</Box>
+					<Box Id="5" BoxType="9099" BoxFlags="#x00000020">
+						<Name>Term 5 (EL4102)</Name>
+						<ImageId>1003</ImageId>
+						<EtherCAT SlaveType="2" PdiType="#x0c05" MboxDataLinkLayer="true" StateMBoxPolling="true" CycleMBoxPollingTime="0" CoeType="7" FoeType="1" VendorId="#x00000002" ProductCode="#x10063052" RevisionNo="#x03fd0000" InfoDataAddr="true" TimeoutMailbox2="2000" PortPhys="51" MaxSlotCount="256" MaxSlotGroupCount="1" SlotPdoIncrement="1" SlotIndexIncrement="16" Type="EL4102 2Ch. Ana. Output  0-10V, 16bit" Desc="EL4102" PortABoxInfo="#x01000004">
+							<SyncMan>0018f6002600010001000000f600f600f600001826010000</SyncMan>
+							<SyncMan>f618f6002200010002000000f600f600f600f61822010000</SyncMan>
+							<SyncMan>001004002400010003000000000000000400001024010000</SyncMan>
+							<SyncMan>001100002000000004000000000000000000001120000000</SyncMan>
+							<Fmmu>0000000000000000001000020100000001000000000000000000000000000000</Fmmu>
+							<Fmmu>00000000000000000d0800010100000003000000000000000000000000000000</Fmmu>
+							<BootStrapData>0010f400f410f400</BootStrapData>
+							<DcMode>53796e6368726f6e00000000000000004672656552756e2f534d2d53796e6368726f6e00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000</DcMode>
+							<DcMode>4443000000000000000000000000000044432d53796e6368726f6e0000000000000000000000000000000000000000000000000000000000a0860100000000070100000000000000000000000000000000000000000000000000000000000000</DcMode>
+							<Pdo Name="Channel 1" Index="#x1600" InOut="1" Flags="#x0010" SyncMan="2">
+								<Entry Name="Output" Index="#x6411" Sub="#x01" Flags="#x00020000">
+									<Type>INT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="Channel 2" Index="#x1601" InOut="1" Flags="#x0010" SyncMan="2">
+								<Entry Name="Output" Index="#x6411" Sub="#x02" Flags="#x00020000">
+									<Type>INT</Type>
+								</Entry>
+							</Pdo>
+							<CoeProfile ProfileNo="401"/>
+							<CoeProfile ProfileNo="401"/>
+						</EtherCAT>
+					</Box>
+					<Box Id="6" BoxType="9099" BoxFlags="#x00000020">
+						<Name>Term 6 (EL3164)</Name>
+						<ImageId>1004</ImageId>
+						<EtherCAT SlaveType="2" PdiType="#x0005" MboxDataLinkLayer="true" StateMBoxPolling="true" CycleMBoxPollingTime="0" CoeType="7" FoeType="1" VendorId="#x00000002" ProductCode="#x0c5c3052" RevisionNo="#x00100000" InfoDataAddr="true" TimeoutMailbox2="2000" PortPhys="51" MaxSlotCount="256" MaxSlotGroupCount="1" SlotPdoIncrement="1" SlotIndexIncrement="16" Type="EL3164 4Ch. Ana. Input 0-10V" Desc="EL3164" PortABoxInfo="#x01000005">
+							<SyncMan>001080002600010001000000800080008000001026010000</SyncMan>
+							<SyncMan>801080002200010002000000800080008000801022010000</SyncMan>
+							<SyncMan>001100000400000003000000000000000000001104000000</SyncMan>
+							<SyncMan>801110002000010004000000000000001000801120010000</SyncMan>
+							<Fmmu>0000000000000000801100010100000002000000000000000000000000000000</Fmmu>
+							<Fmmu>00000000000000000d0800010100000003000000000000000000000000000000</Fmmu>
+							<BootStrapData>0010f400f410f400</BootStrapData>
+							<DcMode>53796e6368726f6e00000000000000004672656552756e2f534d2d53796e6368726f6e00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000</DcMode>
+							<DcMode>444353594e430000000000000000000044432d53796e6368726f6e000000000000000000000000000000000000000000000000000000000088130000000000070100000000000000000000000000000000000000000000000000000000000000</DcMode>
+							<DcMode>4443494e00000000000000000000000044432d53796e6368726f6e2028696e7075742062617365642900000000000000000000000000000088130000000000070100000000000000000001000000000000000000000000000000000000000000</DcMode>
+							<Pdo Name="AI Standard Channel 1" Index="#x1a00" Flags="#x0010" SyncMan="3">
+								<ExcludePdo>#x1a01</ExcludePdo>
+								<Entry Name="Status__Underrange" Index="#x6000" Sub="#x01">
+									<Type>BIT</Type>
+									<Comment><![CDATA[Bit set when upper value limit exceeded]]></Comment>
+								</Entry>
+								<Entry Name="Status__Overrange" Index="#x6000" Sub="#x02">
+									<Type>BIT</Type>
+									<Comment><![CDATA[Bit set when lower value limit exceeded]]></Comment>
+								</Entry>
+								<Entry Name="Status__Limit 1" Index="#x6000" Sub="#x03">
+									<Type>BIT2</Type>
+									<Comment><![CDATA[Bit0: Value greater than Limit1
+Bit1: Value smaller than Limit1]]></Comment>
+								</Entry>
+								<Entry Name="Status__Limit 2" Index="#x6000" Sub="#x05">
+									<Type>BIT2</Type>
+									<Comment><![CDATA[Bit0: Value greater than Limit2
+Bit1: Value smaller than Limit2]]></Comment>
+								</Entry>
+								<Entry Name="Status__Error" Index="#x6000" Sub="#x07">
+									<Type>BIT</Type>
+									<Comment><![CDATA[Bit set when Over- or Underrange]]></Comment>
+								</Entry>
+								<Entry Name="Status__">
+									<Type GUID="{18071995-0000-0000-0000-002000000001}">ARRAY [0..0] OF BIT</Type>
+								</Entry>
+								<Entry Name="Status__">
+									<Type GUID="{18071995-0000-0000-0000-002000000005}">ARRAY [0..4] OF BIT</Type>
+								</Entry>
+								<Entry Name="Status__Sync error" Index="#x1c32" Sub="#x20">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Status__TxPDO State" Index="#x1800" Sub="#x07">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Status__TxPDO Toggle" Index="#x1800" Sub="#x09">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Value" Index="#x6000" Sub="#x11" Flags="#x00020000">
+									<Type>INT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="AI Compact Channel 1" Index="#x1a01" Flags="#x0010">
+								<ExcludePdo>#x1a00</ExcludePdo>
+								<Entry Name="Value" Index="#x6000" Sub="#x11" Flags="#x00020000">
+									<Type>INT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="AI Standard Channel 2" Index="#x1a02" Flags="#x0010" SyncMan="3">
+								<ExcludePdo>#x1a03</ExcludePdo>
+								<Entry Name="Status__Underrange" Index="#x6010" Sub="#x01">
+									<Type>BIT</Type>
+									<Comment><![CDATA[Bit set when upper value limit exceeded]]></Comment>
+								</Entry>
+								<Entry Name="Status__Overrange" Index="#x6010" Sub="#x02">
+									<Type>BIT</Type>
+									<Comment><![CDATA[Bit set when lower value limit exceeded]]></Comment>
+								</Entry>
+								<Entry Name="Status__Limit 1" Index="#x6010" Sub="#x03">
+									<Type>BIT2</Type>
+									<Comment><![CDATA[Bit0: Value greater than Limit1
+Bit1: Value smaller than Limit1]]></Comment>
+								</Entry>
+								<Entry Name="Status__Limit 2" Index="#x6010" Sub="#x05">
+									<Type>BIT2</Type>
+									<Comment><![CDATA[Bit0: Value greater than Limit2
+Bit1: Value smaller than Limit2]]></Comment>
+								</Entry>
+								<Entry Name="Status__Error" Index="#x6010" Sub="#x07">
+									<Type>BIT</Type>
+									<Comment><![CDATA[Bit set when Over- or Underrange]]></Comment>
+								</Entry>
+								<Entry Name="Status__">
+									<Type GUID="{18071995-0000-0000-0000-002000000001}">ARRAY [0..0] OF BIT</Type>
+								</Entry>
+								<Entry Name="Status__">
+									<Type GUID="{18071995-0000-0000-0000-002000000005}">ARRAY [0..4] OF BIT</Type>
+								</Entry>
+								<Entry Name="Status__Sync error" Index="#x1c32" Sub="#x20">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Status__TxPDO State" Index="#x1802" Sub="#x07">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Status__TxPDO Toggle" Index="#x1802" Sub="#x09">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Value" Index="#x6010" Sub="#x11" Flags="#x00020000">
+									<Type>INT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="AI Compact Channel 2" Index="#x1a03" Flags="#x0010">
+								<ExcludePdo>#x1a02</ExcludePdo>
+								<Entry Name="Value" Index="#x6010" Sub="#x11" Flags="#x00020000">
+									<Type>INT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="AI Standard Channel 3" Index="#x1a04" Flags="#x0010" SyncMan="3">
+								<ExcludePdo>#x1a05</ExcludePdo>
+								<Entry Name="Status__Underrange" Index="#x6020" Sub="#x01">
+									<Type>BIT</Type>
+									<Comment><![CDATA[Bit set when upper value limit exceeded]]></Comment>
+								</Entry>
+								<Entry Name="Status__Overrange" Index="#x6020" Sub="#x02">
+									<Type>BIT</Type>
+									<Comment><![CDATA[Bit set when lower value limit exceeded]]></Comment>
+								</Entry>
+								<Entry Name="Status__Limit 1" Index="#x6020" Sub="#x03">
+									<Type>BIT2</Type>
+									<Comment><![CDATA[Bit0: Value greater than Limit1
+Bit1: Value smaller than Limit1]]></Comment>
+								</Entry>
+								<Entry Name="Status__Limit 2" Index="#x6020" Sub="#x05">
+									<Type>BIT2</Type>
+									<Comment><![CDATA[Bit0: Value greater than Limit2
+Bit1: Value smaller than Limit2]]></Comment>
+								</Entry>
+								<Entry Name="Status__Error" Index="#x6020" Sub="#x07">
+									<Type>BIT</Type>
+									<Comment><![CDATA[Bit set when Over- or Underrange]]></Comment>
+								</Entry>
+								<Entry Name="Status__">
+									<Type GUID="{18071995-0000-0000-0000-002000000001}">ARRAY [0..0] OF BIT</Type>
+								</Entry>
+								<Entry Name="Status__">
+									<Type GUID="{18071995-0000-0000-0000-002000000005}">ARRAY [0..4] OF BIT</Type>
+								</Entry>
+								<Entry Name="Status__Sync error" Index="#x1c32" Sub="#x20">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Status__TxPDO State" Index="#x1804" Sub="#x07">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Status__TxPDO Toggle" Index="#x1804" Sub="#x09">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Value" Index="#x6020" Sub="#x11" Flags="#x00020000">
+									<Type>INT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="AI Compact Channel 3" Index="#x1a05" Flags="#x0010">
+								<ExcludePdo>#x1a04</ExcludePdo>
+								<Entry Name="Value" Index="#x6020" Sub="#x11" Flags="#x00020000">
+									<Type>INT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="AI Standard Channel 4" Index="#x1a06" Flags="#x0010" SyncMan="3">
+								<ExcludePdo>#x1a07</ExcludePdo>
+								<Entry Name="Status__Underrange" Index="#x6030" Sub="#x01">
+									<Type>BIT</Type>
+									<Comment><![CDATA[Bit set when upper value limit exceeded]]></Comment>
+								</Entry>
+								<Entry Name="Status__Overrange" Index="#x6030" Sub="#x02">
+									<Type>BIT</Type>
+									<Comment><![CDATA[Bit set when lower value limit exceeded]]></Comment>
+								</Entry>
+								<Entry Name="Status__Limit 1" Index="#x6030" Sub="#x03">
+									<Type>BIT2</Type>
+									<Comment><![CDATA[Bit0: Value greater than Limit1
+Bit1: Value smaller than Limit1]]></Comment>
+								</Entry>
+								<Entry Name="Status__Limit 2" Index="#x6030" Sub="#x05">
+									<Type>BIT2</Type>
+									<Comment><![CDATA[Bit0: Value greater than Limit2
+Bit1: Value smaller than Limit2]]></Comment>
+								</Entry>
+								<Entry Name="Status__Error" Index="#x6030" Sub="#x07">
+									<Type>BIT</Type>
+									<Comment><![CDATA[Bit set when Over- or Underrange]]></Comment>
+								</Entry>
+								<Entry Name="Status__">
+									<Type GUID="{18071995-0000-0000-0000-002000000001}">ARRAY [0..0] OF BIT</Type>
+								</Entry>
+								<Entry Name="Status__">
+									<Type GUID="{18071995-0000-0000-0000-002000000005}">ARRAY [0..4] OF BIT</Type>
+								</Entry>
+								<Entry Name="Status__Sync error" Index="#x1c32" Sub="#x20">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Status__TxPDO State" Index="#x1806" Sub="#x07">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Status__TxPDO Toggle" Index="#x1806" Sub="#x09">
+									<Type>BIT</Type>
+								</Entry>
+								<Entry Name="Value" Index="#x6030" Sub="#x11" Flags="#x00020000">
+									<Type>INT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="AI Compact Channel 4" Index="#x1a07" Flags="#x0010">
+								<ExcludePdo>#x1a06</ExcludePdo>
+								<Entry Name="Value" Index="#x6030" Sub="#x11" Flags="#x00020000">
+									<Type>INT</Type>
+								</Entry>
+							</Pdo>
+							<CoeProfile ProfileNo="19665801"/>
+							<CoeProfile ProfileNo="19665801"/>
+							<CoeProfile ProfileNo="19665801"/>
+							<CoeProfile ProfileNo="19665801"/>
+						</EtherCAT>
+					</Box>
+					<Box Id="7" BoxType="9099">
+						<Name>Term 7 (EL2004)</Name>
+						<ImageId>1005</ImageId>
+						<EtherCAT SlaveType="1" PdiType="#x0104" CycleMBoxPollingTime="0" VendorId="#x00000002" ProductCode="#x07d43052" RevisionNo="#x00100000" RepeatSupport="true" PortPhys="51" MaxSlotCount="256" MaxSlotGroupCount="1" SlotPdoIncrement="1" SlotIndexIncrement="16" Type="EL2004 4Ch. Dig. Output 24V, 0.5A" Desc="EL2004" PortABoxInfo="#x01000006">
+							<SyncMan>000f01004400010003000000000000000000000f44090000</SyncMan>
+							<Fmmu>0000000000000000000f00020100000001000000000000000000000000000000</Fmmu>
+							<Pdo Name="Channel 1" Index="#x1600" InOut="1" Flags="#x0011" SyncMan="0">
+								<Entry Name="Output" Index="#x7000" Sub="#x01">
+									<Type>BIT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="Channel 2" Index="#x1601" InOut="1" Flags="#x0011" SyncMan="0">
+								<Entry Name="Output" Index="#x7010" Sub="#x01">
+									<Type>BIT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="Channel 3" Index="#x1602" InOut="1" Flags="#x0011" SyncMan="0">
+								<Entry Name="Output" Index="#x7020" Sub="#x01">
+									<Type>BIT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="Channel 4" Index="#x1603" InOut="1" Flags="#x0011" SyncMan="0">
+								<Entry Name="Output" Index="#x7030" Sub="#x01">
+									<Type>BIT</Type>
+								</Entry>
+							</Pdo>
+						</EtherCAT>
+					</Box>
+					<Box Id="8" BoxType="9099">
+						<Name>Term 8 (EL2004)</Name>
+						<ImageId>1005</ImageId>
+						<EtherCAT SlaveType="1" PdiType="#x0104" CycleMBoxPollingTime="0" VendorId="#x00000002" ProductCode="#x07d43052" RevisionNo="#x00110000" RepeatSupport="true" PortPhys="51" MaxSlotCount="256" MaxSlotGroupCount="1" SlotPdoIncrement="1" SlotIndexIncrement="16" Type="EL2004 4Ch. Dig. Output 24V, 0.5A" Desc="EL2004" PortABoxInfo="#x01000007">
+							<SyncMan>000f01004400010003000000000000000000000f44090000</SyncMan>
+							<Fmmu>0000000000000000000f00020100000001000000000000000000000000000000</Fmmu>
+							<Pdo Name="Channel 1" Index="#x1600" InOut="1" Flags="#x0011" SyncMan="0">
+								<Entry Name="Output" Index="#x7000" Sub="#x01">
+									<Type>BIT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="Channel 2" Index="#x1601" InOut="1" Flags="#x0011" SyncMan="0">
+								<Entry Name="Output" Index="#x7010" Sub="#x01">
+									<Type>BIT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="Channel 3" Index="#x1602" InOut="1" Flags="#x0011" SyncMan="0">
+								<Entry Name="Output" Index="#x7020" Sub="#x01">
+									<Type>BIT</Type>
+								</Entry>
+							</Pdo>
+							<Pdo Name="Channel 4" Index="#x1603" InOut="1" Flags="#x0011" SyncMan="0">
+								<Entry Name="Output" Index="#x7030" Sub="#x01">
+									<Type>BIT</Type>
+								</Entry>
+							</Pdo>
+						</EtherCAT>
+					</Box>
+					<Box Id="9" BoxType="9099">
+						<Name>Term 9 (EL9011)</Name>
+						<ImageId>1006</ImageId>
+						<EtherCAT CycleMBoxPollingTime="0" VendorId="#x00000002" ProductCode="#x23333050" InfoDataState="false" MaxSlotCount="256" MaxSlotGroupCount="1" SlotPdoIncrement="1" SlotIndexIncrement="16" Type="EL9011 End Terminal" Desc="EL9011" PortABoxInfo="#x01000008"/>
+					</Box>
+				</Box>
+				<EtherCAT DcSyncMode="3"/>
+			</Device>
+		</Io>
+	</Project>
+	<Mappings>
+		<MappingInfo Identifier="{00000000-2001-0850-0020-500810000403}" Id="#x02030010"/>
+		<MappingInfo Identifier="{00000000-2001-0850-0020-500821000403}" Id="#x02030020"/>
+		<OwnerA Name="TIPC^Untitled1^Untitled1 Instance">
+			<OwnerB Name="TIID^Device 1 (EtherCAT)">
+				<Link VarA="PlcTask Inputs^MAIN.EtherCATSlaveCount" VarB="Inputs^SlaveCount"/>
+			</OwnerB>
+			<OwnerB Name="TIID^Device 1 (EtherCAT)^Term 1 (EK1200)^Term 2 (EL7062)">
+				<Link VarA="PlcTask Inputs^GVL_DMC.Axis1.DriveToPlc" VarB="DMC Inputs Channel 1^DMC"/>
+				<Link VarA="PlcTask Inputs^GVL_DMC.Axis1.InfoData" VarB="InfoData^AdsAddr" Size="64" OffsA="16"/>
+				<Link VarA="PlcTask Inputs^GVL_DMC.Axis1.InfoData" VarB="InfoData^State"/>
+				<Link VarA="PlcTask Inputs^GVL_DMC.Axis1.WcState" VarB="WcState^InputToggle" Size="1" OffsA="16"/>
+				<Link VarA="PlcTask Inputs^GVL_DMC.Axis1.WcState" VarB="WcState^WcState"/>
+				<Link VarA="PlcTask Inputs^GVL_DMC.Axis2.DriveToPlc" VarB="DMC Inputs Channel 2^DMC"/>
+				<Link VarA="PlcTask Inputs^GVL_DMC.Axis2.InfoData" VarB="InfoData^AdsAddr" Size="64" OffsA="16"/>
+				<Link VarA="PlcTask Inputs^GVL_DMC.Axis2.InfoData" VarB="InfoData^State"/>
+				<Link VarA="PlcTask Inputs^GVL_DMC.Axis2.WcState" VarB="WcState^InputToggle" Size="1" OffsA="16"/>
+				<Link VarA="PlcTask Inputs^GVL_DMC.Axis2.WcState" VarB="WcState^WcState"/>
+				<Link VarA="PlcTask Inputs^GVL_IO.diStepper1FollowingError" VarB="DRV Following error actual value Channel 1^Following error actual value"/>
+				<Link VarA="PlcTask Inputs^GVL_IO.diStepper2FollowingError" VarB="DRV Following error actual value Channel 2^Following error actual value"/>
+				<Link VarA="PlcTask Inputs^GVL_IO.udiStepper1Position" VarB="FB Position Channel 1^Position"/>
+				<Link VarA="PlcTask Inputs^GVL_IO.udiStepper2Position" VarB="FB Position Channel 2^Position"/>
+				<Link VarA="PlcTask Inputs^GVL_IO.uiStepper1Statusword" VarB="DRV Statusword Channel 1^Statusword"/>
+				<Link VarA="PlcTask Inputs^GVL_IO.uiStepper2Statusword" VarB="DRV Statusword Channel 2^Statusword"/>
+				<Link VarA="PlcTask Outputs^GVL_DMC.Axis1.PlcToDrive" VarB="DMC Outputs Channel 1^DMC"/>
+				<Link VarA="PlcTask Outputs^GVL_DMC.Axis2.PlcToDrive" VarB="DMC Outputs Channel 2^DMC"/>
+			</OwnerB>
+			<OwnerB Name="TIID^Device 1 (EtherCAT)^Term 1 (EK1200)^Term 3 (EL1014)">
+				<Link VarA="PlcTask Inputs^GVL_IO.DI_1002_01" VarB="Channel 1^Input"/>
+				<Link VarA="PlcTask Inputs^GVL_IO.DI_1002_02" VarB="Channel 2^Input"/>
+				<Link VarA="PlcTask Inputs^GVL_IO.DI_1002_03" VarB="Channel 3^Input"/>
+				<Link VarA="PlcTask Inputs^GVL_IO.DI_1002_04" VarB="Channel 4^Input"/>
+				<Link VarA="PlcTask Inputs^MAIN.WcState" VarB="WcState^WcState"/>
+			</OwnerB>
+			<OwnerB Name="TIID^Device 1 (EtherCAT)^Term 1 (EK1200)^Term 4 (EL1014)">
+				<Link VarA="PlcTask Inputs^GVL_IO.DI_1003_01" VarB="Channel 1^Input"/>
+				<Link VarA="PlcTask Inputs^GVL_IO.DI_1003_02" VarB="Channel 2^Input"/>
+				<Link VarA="PlcTask Inputs^GVL_IO.DI_1003_03" VarB="Channel 3^Input"/>
+				<Link VarA="PlcTask Inputs^GVL_IO.DI_1003_04" VarB="Channel 4^Input"/>
+			</OwnerB>
+			<OwnerB Name="TIID^Device 1 (EtherCAT)^Term 1 (EK1200)^Term 5 (EL4102)">
+				<Link VarA="PlcTask Outputs^GVL_IO.iSetRegulatorPressure" VarB="Channel 1^Output"/>
+			</OwnerB>
+			<OwnerB Name="TIID^Device 1 (EtherCAT)^Term 1 (EK1200)^Term 6 (EL3164)">
+				<Link VarA="PlcTask Inputs^GVL_IO.iReadNozzleFlow" VarB="AI Standard Channel 2^Value"/>
+				<Link VarA="PlcTask Inputs^GVL_IO.iReadNozzlePressure" VarB="AI Standard Channel 1^Value"/>
+				<Link VarA="PlcTask Inputs^GVL_IO.iReadRegulatorFeedback" VarB="AI Standard Channel 3^Value"/>
+			</OwnerB>
+			<OwnerB Name="TIID^Device 1 (EtherCAT)^Term 1 (EK1200)^Term 7 (EL2004)">
+				<Link VarA="PlcTask Outputs^GVL_IO.bNozzleOutput1" VarB="Channel 1^Output"/>
+				<Link VarA="PlcTask Outputs^GVL_IO.bNozzleOutput2" VarB="Channel 2^Output"/>
+				<Link VarA="PlcTask Outputs^GVL_IO.bNozzleOutput3" VarB="Channel 3^Output"/>
+				<Link VarA="PlcTask Outputs^GVL_IO.bNozzleOutput4" VarB="Channel 4^Output"/>
+			</OwnerB>
+			<OwnerB Name="TIID^Device 1 (EtherCAT)^Term 1 (EK1200)^Term 8 (EL2004)">
+				<Link VarA="PlcTask Outputs^GVL_IO.bNozzleOutput5" VarB="Channel 1^Output"/>
+				<Link VarA="PlcTask Outputs^GVL_IO.bNozzleOutput6" VarB="Channel 2^Output"/>
+				<Link VarA="PlcTask Outputs^GVL_IO.bTriggerCamera" VarB="Channel 3^Output"/>
+				<Link VarA="PlcTask Outputs^GVL_IO.bTriggerLights" VarB="Channel 4^Output"/>
+			</OwnerB>
+		</OwnerA>
+	</Mappings>
+</TcSmProject>

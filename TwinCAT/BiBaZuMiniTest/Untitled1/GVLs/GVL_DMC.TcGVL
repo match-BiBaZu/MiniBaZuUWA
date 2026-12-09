@@ -1,0 +1,22 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <GVL Name="GVL_DMC" Id="{a3b6a628-292a-4c1a-b581-033ae877cb67}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+VAR_GLOBAL
+    Axis1 : Tc3_DriveMotionControl.AXIS_REF;
+    Axis2 : Tc3_DriveMotionControl.AXIS_REF;
+END_VAR
+VAR_GLOBAL CONSTANT
+    // Set during supervised commissioning after checking both channels and the mechanism.
+    cMotionConfigured : BOOL := TRUE;
+    cDirection1 : SINT := 1; // +1 follows the command sign, -1 inverts it for the installation.
+    cDirection2 : SINT := 1;
+    cRatedRpm1 : LREAL := 1000.0; // Live terminal parameter 0x8011:2E
+    cRatedRpm2 : LREAL := 1000.0; // Live terminal parameter 0x8111:2E
+    cRequestedRpmLimit : LREAL := 1600.0; // 80% of the specified 2000 RPM ceiling
+    cAccelerationRpmPerSecond : LREAL := 250.0;
+    cDecelerationRpmPerSecond : LREAL := 250.0;
+END_VAR
+]]></Declaration>
+  </GVL>
+</TcPlcObject>

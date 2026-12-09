@@ -1,0 +1,42 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <GVL Name="GVL_IO" Id="{7e808e17-bf69-4c24-a6ba-24328788a365}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'linkalways'}
+VAR_GLOBAL
+    iSetRegulatorPressure AT %Q* : INT;
+    iReadNozzleFlow AT %I* : INT;
+    iReadNozzlePressure AT %I* : INT;
+    iReadRegulatorFeedback AT %I* : INT;
+    bSetNozzleOn1 : BOOL := FALSE;
+    bNozzleOutput1 AT %Q* : BOOL := FALSE;
+    bSetNozzleOn2 : BOOL := FALSE;
+    bNozzleOutput2 AT %Q* : BOOL := FALSE;
+    bSetNozzleOn3 : BOOL := FALSE;
+    bNozzleOutput3 AT %Q* : BOOL := FALSE;
+    bSetNozzleOn4 : BOOL := FALSE;
+    bNozzleOutput4 AT %Q* : BOOL := FALSE;
+    bSetNozzleOn5 : BOOL := FALSE;
+    bNozzleOutput5 AT %Q* : BOOL := FALSE;
+    bSetNozzleOn6 : BOOL := FALSE;
+    bNozzleOutput6 AT %Q* : BOOL := FALSE;
+	bTriggerCamera AT %Q* : BOOL;
+	bTriggerLights AT %Q* : BOOL;
+    DI_1002_01 AT %I* : BOOL;
+    DI_1002_02 AT %I* : BOOL;
+    DI_1002_03 AT %I* : BOOL;
+    DI_1002_04 AT %I* : BOOL;
+    DI_1003_01 AT %I* : BOOL;
+    DI_1003_02 AT %I* : BOOL;
+    DI_1003_03 AT %I* : BOOL;
+    DI_1003_04 AT %I* : BOOL;
+    udiStepper1Position AT %I* : UDINT;
+    uiStepper1Statusword AT %I* : UINT;
+    diStepper1FollowingError AT %I* : DINT;
+    udiStepper2Position AT %I* : UDINT;
+    uiStepper2Statusword AT %I* : UINT;
+    diStepper2FollowingError AT %I* : DINT;
+END_VAR
+]]></Declaration>
+  </GVL>
+</TcPlcObject>
