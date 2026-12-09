@@ -1,4 +1,8 @@
 /build*/
 __pycache__/
 /web/plant/node_modules/
-/web/plant/assets/
+/web/plant/assets/*
+!/web/plant/assets/conveyor.glb
+!/web/plant/assets/geometry.json
+!/web/plant/assets/scene.bundle.js
+!/web/plant/assets/three-LICENSE

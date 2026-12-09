@@ -157,6 +157,8 @@ Anwendungsvariablen für die Rubrik **PLC signals** gehören in `plc-signals.tom
 
 ### Plant Overview
 
+Die Windows-Lösung liegt unter [`TwinCAT/BiBaZuMiniTest.sln`](TwinCAT/BiBaZuMiniTest.sln). Die zum Start der 3D-Ansicht benötigten V29-Webdateien liegen im selben Repository unter `web/plant/assets/`.
+
 Die Kachel **Regulator pressure** neben dem 3D-Modell zeigt `GVL_IO.iReadRegulatorFeedback` (EL3164 `1005.3`) als Istwert in bar und `GVL_IO.iSetRegulatorPressure` (EL4102 `1004.1`) als Sollwert. Beide Werte kommen aus der bestehenden Statusabfrage auf ADS-Port `851`. Die Ansicht ist lesend.
 
 **Windows-Auftrag für Druckluftimpulse, 09.12.2026.** ROSmini und Kamera-Dashboard sind für eine SPS-seitig getaktete Impulsfunktion mit Software- oder Eingangstrigger, Verzögerung in Millisekunden und Ventilmaske vorbereitet. In TwinCAT `GVL_PULSE` und den zyklischen Baustein implementieren, die gemeinsame Ausgangslogik integrieren und den Zeitablauf prüfen. [Vollständiger Windows-Auftrag mit Typen, I/O-Zuordnung und Abnahme](TWINCAT_DRUCKLUFTIMPULS.md)

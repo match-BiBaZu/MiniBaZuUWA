@@ -2,6 +2,8 @@
 
 Die C++20-Bibliothek `MiniBaZuUWA::ads` und das Kommandozeilenprogramm `minibazu-ads` verbinden einen Linux-Rechner mit dem TwinCAT-ADS-Router. Der Treiber liest das EtherCAT-Inventar und kann auf typisierte Eingänge und Ausgänge einer TwinCAT-E/A-Task oder SPS-Runtime zugreifen. Wiederholte Bibliotheksaufrufe nutzen eine bestehende ADS-Verbindung. `read_many()` fasst die Signalwerte in einem ADS-Sammelaufruf zusammen, nachdem die Symbol-Handles aufgelöst sind.
 
+Die Windows-Lösung steht in [TwinCAT/BiBaZuMiniTest.sln](TwinCAT/BiBaZuMiniTest.sln). Die SPS-Schnittstellen und der geprüfte Anlagenstand stehen in der [TwinCAT-Austauschdatei](TWINCAT_AUSTAUSCH.md).
+
 ## Bauen und testen
 
 Benötigt werden CMake ab 3.24, ein C++20-Compiler und Git. Die Tests verwenden Python 3. CMake lädt einen festgelegten Stand der offiziellen [Beckhoff AdsLib](https://github.com/Beckhoff/ADS). Für einen Offline-Build kann `-DFETCHCONTENT_SOURCE_DIR_BECKHOFF_ADS=/pfad/zum/ADS-checkout` angegeben werden. Mit `-DBUILD_TESTING=OFF` lässt sich der Treiber ohne Python bauen.
@@ -117,7 +119,9 @@ Auf ROSmini oder dem Kamera-Laptop öffnet `http://127.0.0.1:8768/overview` die 
 
 ### Modell exportieren und installieren
 
-Die V29-STEP-Datei stammt aus `BiBaZu_Conveyor_V29_PneumaticsIntegrated`. Der Export verwendet Python mit CadQuery-OCP `8.0.1.1.0`, im UWA-Workspace unter `.venvs/oak-model` verfügbar. Three.js und esbuild sind im Lockfile von `web/plant` versioniert. Der Build ist auf dem Entwicklungsrechner auszuführen. Die Browser laden sämtliche Dateien vom Dashboard-Server.
+Das V29-Modell, die Geometriedaten, der JavaScript-Build und die Three.js-Lizenz sind in `web/plant/assets/` enthalten. Der Dashboard-Server kann diese Dateien direkt aus dem Checkout ausliefern.
+
+Zum erneuten Export stammt die V29-STEP-Datei aus `BiBaZu_Conveyor_V29_PneumaticsIntegrated`. Der Export verwendet Python mit CadQuery-OCP `8.0.1.1.0`, im UWA-Workspace unter `.venvs/oak-model` verfügbar. Three.js und esbuild sind im Lockfile von `web/plant` versioniert.
 
 ```bash
 cad_python=~/UWA_ws/.venvs/oak-model/bin/python
@@ -127,7 +131,7 @@ npm --prefix web/plant ci --ignore-scripts
 npm --prefix web/plant run build
 ```
 
-Zusätzlich zu den Dashboard-Dateien `web/status.js` sowie `web/plant/{index.html,overview.css,overview.js,pulse.js}` und `web/plant/assets/{conveyor.glb,geometry.json,scene.bundle.js,three-LICENSE}` in dieselbe Verzeichnisstruktur unter `~/.local/share/minibazuuwa-dashboard/` kopieren. `web/plant/signals.json` bei der Erstinstallation ergänzen. Bei Updates eine vorhandene Anlagenzuordnung erhalten. Nach einem reinen Web-Asset-Update die Seite neu laden. Die generierten Modell- und Build-Dateien werden lokal installiert.
+Zur Installation neben den Dashboard-Dateien auch `web/status.js`, `web/plant/{index.html,overview.css,overview.js,pulse.js}` und `web/plant/assets/{conveyor.glb,geometry.json,scene.bundle.js,three-LICENSE}` unter `~/.local/share/minibazuuwa-dashboard/` in derselben Verzeichnisstruktur ablegen. `web/plant/signals.json` bei der Erstinstallation ergänzen. Bei Updates eine vorhandene Anlagenzuordnung erhalten. Nach einem reinen Web-Asset-Update die Seite neu laden.
 
 ### Live-Signale zuordnen
 
