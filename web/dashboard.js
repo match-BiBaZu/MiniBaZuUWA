@@ -192,7 +192,7 @@ function renderPlc(snapshot) {
         if (cells.controls.toggle) cells.value.append(cells.controls.toggle);
       }
       if (cells.controls?.toggle) cells.controls.toggle.hidden = !operator;
-      cells.controls?.setAvailable(operator && snapshot.state === "online" && point.value !== null);
+      cells.controls?.setAvailable(operator && snapshot.state === "online" && point.value !== null && !point.manual_locked);
     }
   }
   if (signals.length > 0) {

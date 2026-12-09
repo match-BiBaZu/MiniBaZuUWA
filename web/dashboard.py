@@ -26,6 +26,7 @@ ASSETS = {
     "/overview/": ("plant/index.html", "text/html; charset=utf-8"),
     "/plant/overview.css": ("plant/overview.css", "text/css; charset=utf-8"),
     "/plant/overview.js": ("plant/overview.js", "text/javascript; charset=utf-8"),
+    "/plant/pulse.js": ("plant/pulse.js", "text/javascript; charset=utf-8"),
     "/plant/signals.json": ("plant/signals.json", "application/json; charset=utf-8"),
     "/plant/geometry.json": ("plant/assets/geometry.json", "application/json; charset=utf-8"),
     "/plant/conveyor.glb": ("plant/assets/conveyor.glb", "model/gltf-binary"),
@@ -44,6 +45,24 @@ STEPPER_READY = (
     "GVL_STEPPER.bBothStopped",
 )
 STEPPER_GUI_MAX_RPM = 100
+NOZZLE_OUTPUTS = tuple(f"GVL_IO.bSetNozzleOn{channel}" for channel in range(1, 7))
+PULSE_COMMANDS = {"configure": 1, "fire": 2, "arm": 3, "cancel": 4}
+PULSE_STATUS = (
+    ("version", "u16", "uiInterfaceVersion"),
+    ("request_id", "u32", "udiRequestId"), ("ack_id", "u32", "udiAckId"),
+    ("result", "u16", "uiResult"), ("state", "u16", "uiState"),
+    ("output_mask", "u8", "usiOutputMask"), ("completed", "u32", "udiCompletedCount"),
+    ("duration_ms", "u32", "udiAppliedDurationMs"), ("delay_ms", "u32", "udiAppliedDelayMs"),
+    ("valve_mask", "u8", "usiAppliedValveMask"), ("input", "u8", "usiAppliedInput"),
+    ("falling", "bool", "bAppliedFallingEdge"),
+    ("min_duration_ms", "u32", "udiMinDurationMs"), ("max_duration_ms", "u32", "udiMaxDurationMs"),
+    ("max_delay_ms", "u32", "udiMaxDelayMs"),
+)
+PULSE_FIELDS = (
+    ("duration_ms", "u32", "udiDurationMs"), ("delay_ms", "u32", "udiDelayMs"),
+    ("valve_mask", "u8", "usiValveMask"), ("input", "u8", "usiInput"),
+    ("falling", "bool", "bFallingEdge"),
+)
 SYMBOL = re.compile(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+", re.ASCII)
 MAX_RESPONSE = 256 * 1024
 COE_POINTS = {
@@ -120,6 +139,10 @@ class UnknownOutput(ValueError):
 
 
 class StepperNotReady(RuntimeError):
+    pass
+
+
+class PulseNotReady(RuntimeError):
     pass
 
 
@@ -217,6 +240,10 @@ class AdsSource:
         if toggle and kind != "bool":
             raise ValueError("Toggle requires a digital PLC output")
         with self.ads_lock:
+            if symbol in NOZZLE_OUTPUTS:
+                pulse = self.pulse_status()
+                if pulse and (pulse["state"] != 0 or pulse["request_id"] != pulse["ack_id"]):
+                    raise PulseNotReady("Cancel or finish the pressure pulse before changing manual valve outputs.")
             if toggle:
                 current = signal_value(self.request("read", kind, symbol, port=self.plc_port))
                 if type(current) is not bool:
@@ -265,6 +292,57 @@ class AdsSource:
                 raise StepperNotReady("The PLC did not confirm the selected speed.")
             return self._write_and_read_back("bool", STEPPER_REQUEST, True)
 
+    def pulse_status(self):
+        if self.plc_port is None:
+            return None
+        try:
+            values = self.batch_values([(kind, f"GVL_PULSE.{symbol}") for _, kind, symbol in PULSE_STATUS],
+                                       self.plc_port)
+        except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired):
+            return None
+        if any(type(value) is not (bool if entry[1] == "bool" else int)
+               for entry, value in zip(PULSE_STATUS, values)):
+            return None
+        status = {entry[0]: value for entry, value in zip(PULSE_STATUS, values)}
+        if (status["version"] != 1 or not 0 <= status["state"] <= 3 or not 0 <= status["output_mask"] <= 63
+                or not 0 <= status["input"] <= 8 or not 0 <= status["valve_mask"] <= 63
+                or not 0 < status["min_duration_ms"] <= status["max_duration_ms"] <= 0xFFFFFFFF
+                or not 0 <= status["max_delay_ms"] <= 0xFFFFFFFF):
+            return None
+        return status
+
+    def command_pulse(self, payload):
+        action = payload.get("action") if isinstance(payload, dict) else None
+        if not isinstance(action, str) or action not in PULSE_COMMANDS:
+            raise ValueError("Choose configure, fire, arm or cancel.")
+        keys = {"action", *(field[0] for field in PULSE_FIELDS)} if action == "configure" else {"action"}
+        if payload.keys() != keys:
+            raise ValueError("Unexpected or missing pulse parameters.")
+        if action == "configure":
+            if (any(type(payload[key]) is not int for key in ("duration_ms", "delay_ms", "valve_mask", "input"))
+                    or not 1 <= payload["valve_mask"] <= 63 or not 0 <= payload["input"] <= 8
+                    or type(payload["falling"]) is not bool or (payload["input"] == 0 and payload["falling"])):
+                raise ValueError("Choose at least one valve and a valid trigger.")
+        with self.ads_lock:
+            status = self.pulse_status()
+            if status is None:
+                raise PulseNotReady("The TwinCAT pressure pulse interface is unavailable.")
+            if status["request_id"] != status["ack_id"]:
+                raise PulseNotReady("The PLC is processing a pulse command.")
+            if action == "configure":
+                if (not status["min_duration_ms"] <= payload["duration_ms"] <= status["max_duration_ms"]
+                        or not 0 <= payload["delay_ms"] <= status["max_delay_ms"]):
+                    raise ValueError("Duration or delay is outside the PLC limits.")
+                for key, kind, symbol in PULSE_FIELDS:
+                    self.request("write", kind, f"GVL_PULSE.{symbol}", json.dumps(payload[key]), port=self.plc_port)
+            self.request("write", "u8", "GVL_PULSE.usiCommand", str(PULSE_COMMANDS[action]), port=self.plc_port)
+            request_id = (status["request_id"] + 1) & 0xFFFFFFFF or 1
+            try:
+                self.request("write", "u32", "GVL_PULSE.udiRequestId", str(request_id), port=self.plc_port)
+            except (OSError, RuntimeError, subprocess.TimeoutExpired) as error:
+                raise RuntimeError(f"Command {request_id} outcome unknown. Check the PLC pulse status.") from error
+            return {"request_id": request_id}
+
     def sample(self):
         try:
             masters = json.loads(self.request("inventory", "--json"))
@@ -276,8 +354,16 @@ class AdsSource:
             plc_signals = self.plc_values()
         except (OSError, ValueError, KeyError, TypeError, RuntimeError, subprocess.TimeoutExpired) as error:
             return unavailable(brief_error(error))
+        pulse = self.pulse_status()
+        if pulse:
+            manual_locked = pulse["state"] != 0 or pulse["request_id"] != pulse["ack_id"]
+            effective = {symbol: bool(pulse["output_mask"] & (1 << index))
+                         for index, symbol in enumerate(NOZZLE_OUTPUTS)}
+            for point in plc_signals:
+                if point["symbol"] in effective:
+                    point.update(value=effective[point["symbol"]], error=None, manual_locked=manual_locked)
         return {"state": "online", "sampled_at": now(), "masters": masters,
-                "plc_signals": plc_signals, "message": None}
+                "plc_signals": plc_signals, "message": None, "pulse": pulse}
 
 
 def brief_error(error):
@@ -342,7 +428,8 @@ class Upstream:
 
 class Handler(BaseHTTPRequestHandler):
     def local_operator(self):
-        return ((self.server.writer is not None or self.server.stepper_writer is not None)
+        return (any(writer is not None for writer in (self.server.writer, self.server.stepper_writer,
+                                                     self.server.pulse_writer))
                 and self.client_address[0] == "127.0.0.1"
                 and self.headers.get("Host") in self.server.operator_hosts)
 
@@ -351,8 +438,11 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/status":
             snapshot = {**self.server.source.status(), "operator": self.local_operator()}
             snapshot.pop("stepper_control", None)
+            snapshot.pop("pulse_control", None)
             if snapshot["operator"] and self.server.stepper_writer is not None:
                 snapshot["stepper_control"] = True
+            if snapshot["operator"] and self.server.pulse_writer is not None:
+                snapshot["pulse_control"] = True
             self.send_json(200 if snapshot["state"] == "online" else 503, snapshot)
         elif self.server.serve_page and path in ASSETS:
             filename, content_type = ASSETS[path]
@@ -370,6 +460,8 @@ class Handler(BaseHTTPRequestHandler):
             writer = self.server.writer
         elif self.path == "/api/stepper":
             writer = self.server.stepper_writer
+        elif self.path == "/api/pulse":
+            writer = self.server.pulse_writer
         else:
             self.send_json(404, {"error": "Unknown endpoint"})
             return
@@ -388,7 +480,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("Invalid output request size")
             self.connection.settimeout(3)
             request = json.loads(self.rfile.read(size))
-            if self.path == "/api/stepper":
+            if self.path != "/api/output":
                 result = writer(request)
             elif isinstance(request, dict) and request.keys() == {"symbol", "value"}:
                 result = writer(request["symbol"], request["value"])
@@ -399,12 +491,14 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("Expected a symbol and either a value or toggle")
         except UnknownOutput as error:
             self.send_json(404, {"error": str(error)})
-        except StepperNotReady as error:
+        except (StepperNotReady, PulseNotReady) as error:
             self.send_json(409, {"error": str(error)})
         except ValueError as error:
             self.send_json(400, {"error": str(error)})
         except subprocess.TimeoutExpired:
-            self.send_json(504, {"error": "Write outcome unknown. Check the current output value."})
+            message = ("Command outcome unknown. Check the PLC pulse status."
+                       if self.path == "/api/pulse" else "Write outcome unknown. Check the current output value.")
+            self.send_json(504, {"error": message})
         except (OSError, RuntimeError) as error:
             self.send_json(502, {"error": brief_error(error)})
         else:
@@ -431,14 +525,15 @@ class Handler(BaseHTTPRequestHandler):
         pass  # Polling clients would otherwise fill the service journal.
 
 
-def make_server(host, port, source, serve_page, writer=None, stepper_writer=None):
-    if (writer is not None or stepper_writer is not None) and host != "127.0.0.1":
+def make_server(host, port, source, serve_page, writer=None, stepper_writer=None, pulse_writer=None):
+    if any(write is not None for write in (writer, stepper_writer, pulse_writer)) and host != "127.0.0.1":
         raise ValueError("Output writes require an IPv4 loopback listener")
     server = ThreadingHTTPServer((host, port), Handler)
     server.source = source
     server.serve_page = serve_page
     server.writer = writer
     server.stepper_writer = stepper_writer
+    server.pulse_writer = pulse_writer
     server.operator_hosts = {f"127.0.0.1:{server.server_port}", f"localhost:{server.server_port}"}
     return server
 
@@ -470,7 +565,8 @@ def main():
             if args.operator_port is not None:
                 operator = stack.enter_context(make_server("127.0.0.1", args.operator_port,
                                                            source, True, ads.write_output,
-                                                           ads.command_stepper if ads.stepper_enabled else None))
+                                                           ads.command_stepper if ads.stepper_enabled else None,
+                                                           ads.command_pulse if ads.plc_port is not None else None))
         else:
             source = Upstream(args.upstream, args.preferred_upstream)
         server = stack.enter_context(make_server(args.listen, args.port, source, args.mode == "display"))

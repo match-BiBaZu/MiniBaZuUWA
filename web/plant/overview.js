@@ -1,4 +1,5 @@
 import {showConnection, watchStatus} from "../status.js";
+import {renderPulse} from "./pulse.js";
 
 const $ = id => document.getElementById(id);
 const subjects = [
@@ -204,6 +205,7 @@ function render() {
   const signals = new Map((snapshot.plc_signals ?? []).map(point => [point.symbol, point]));
   const faults = driveFaults(signals);
   renderDriveControls(signals);
+  renderPulse(snapshot, demo);
   const states = new Map();
   for (const subject of subjects) {
     const state = subjectState(subject, signals, faults);

@@ -90,6 +90,29 @@
           <div class="valve-grid" id="valve-list"></div>
           <p class="drive-note" id="nozzle-mapping-note" hidden>Showing CAD order. Hose routing unverified.</p>
         </section>
+        <section class="plant-card" id="pulse-panel" aria-labelledby="pulse-heading">
+          <h2 id="pulse-heading">Pressure pulse</h2>
+          <p class="drive-note" id="pulse-status" role="status">Waiting for TwinCAT pulse interface.</p>
+          <p class="drive-note" id="pulse-applied" hidden></p>
+          <form id="pulse-form" hidden>
+            <div class="pulse-fields">
+              <label>Duration (ms)<input id="pulse-duration" type="number" required step="1"></label>
+              <label>Delay (ms)<input id="pulse-delay" type="number" min="0" required step="1"></label>
+              <label>Trigger source<select id="pulse-input"><option value="0">Software</option></select></label>
+              <label id="pulse-edge-field" hidden>Input edge<select id="pulse-edge">
+                <option value="rising">Rising</option><option value="falling">Falling</option>
+              </select></label>
+            </div>
+            <fieldset class="pulse-valves" id="pulse-valves"><legend>Valves</legend></fieldset>
+            <div class="pulse-actions">
+              <button class="stage-button" id="pulse-apply" type="submit" disabled>Apply settings</button>
+              <button class="stage-button drive-start" id="pulse-fire" type="button" disabled>Trigger pulse</button>
+              <button class="stage-button drive-start" id="pulse-arm" type="button" hidden disabled>Arm input</button>
+              <button class="stage-button drive-stop" id="pulse-cancel" type="button" disabled>Cancel / disarm</button>
+            </div>
+            <p class="drive-result" id="pulse-result" role="status"></p>
+          </form>
+        </section>
         <section class="plant-card plant-detail" aria-labelledby="detail-heading">
           <h2 id="detail-heading"></h2>
           <p id="detail-state"></p>

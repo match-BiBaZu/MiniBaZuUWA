@@ -125,6 +125,22 @@
 .drive-start { color: var(--live); background: var(--live-bg); border-color: var(--line); }
 .drive-stop { color: var(--fault); background: var(--fault-bg); border-color: var(--line); }
 .drive-actions button:hover:not(:disabled) { background: var(--raised); }
+.pulse-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.pulse-fields label { display: grid; gap: 4px; font-size: .78rem; }
+.pulse-fields :is(input, select) {
+  min-width: 0;
+  width: 100%;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+.pulse-valves { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 9px 0; padding: 5px 8px; border: 1px solid var(--line); }
+.pulse-valves label { display: inline-flex; align-items: center; gap: 3px; font-size: .78rem; }
+.pulse-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.pulse-actions button { flex: 1 1 auto; }
 .valve-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .component-button {
   display: flex;

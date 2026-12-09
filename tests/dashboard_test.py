@@ -13,7 +13,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "web"))
 from dashboard import AdsSource, STEPPER_MAX_VELOCITY, STEPPER_READY, STEPPER_REQUEST, STEPPER_SPEED
-from dashboard import Upstream, make_server, unavailable
+from dashboard import NOZZLE_OUTPUTS, PULSE_STATUS, Upstream, make_server, unavailable
 
 
 class Source(AdsSource):
@@ -35,6 +35,8 @@ class Source(AdsSource):
             return "0"
         if command == ("read-many", "bool", "GVL_STEPPER.bBothRunning"):
             raise RuntimeError("Stepper symbol not available in this runtime")
+        if command[:3] == ("read-many", "u16", "GVL_PULSE.uiInterfaceVersion"):
+            raise RuntimeError("Pulse interface not available in this runtime")
         assert command == ("read-many", "bool", "GVL_IO.Output") and port == 301
         return "GVL_IO.Output\tfalse"
 
@@ -83,9 +85,24 @@ class StepperSource(OperatorSource):
         return super().request(*command, net_id=net_id, port=port)
 
 
+class PulseSource(StepperSource):
+    def __init__(self):
+        super().__init__()
+        minimums = {"version": 1, "min_duration_ms": 10, "max_duration_ms": 500, "max_delay_ms": 1000}
+        self.values.update({f"GVL_PULSE.{symbol}": json.dumps(minimums.get(key, False if kind == "bool" else 0))
+                            for key, kind, symbol in PULSE_STATUS})
+        self.outputs[NOZZLE_OUTPUTS[0]] = {"type": "bool"}
+        self.fail_write = None
+
+    def request(self, *command, net_id=None, port=None):
+        if command[0] == "write" and command[2] == self.fail_write:
+            raise RuntimeError("Simulated staging write failure")
+        return super().request(*command, net_id=net_id, port=port)
+
+
 @contextmanager
-def serve(source, web=False, writer=None, stepper_writer=None):
-    with make_server("127.0.0.1", 0, source, web, writer, stepper_writer) as server:
+def serve(source, web=False, writer=None, stepper_writer=None, pulse_writer=None):
+    with make_server("127.0.0.1", 0, source, web, writer, stepper_writer, pulse_writer) as server:
         worker = threading.Thread(target=server.serve_forever)
         worker.start()
         try:
@@ -96,6 +113,71 @@ def serve(source, web=False, writer=None, stepper_writer=None):
 
 
 class DashboardTest(unittest.TestCase):
+    def test_pulse_stages_parameters_and_commits_one_command_to_plc(self):
+        source = PulseSource()
+        status = FixedSource({"state": "online", "masters": [], "pulse": source.pulse_status()})
+        settings = {"action": "configure", "duration_ms": 40, "delay_ms": 70,
+                    "valve_mask": 5, "input": 6, "falling": True}
+
+        def post(server, payload, path="/api/pulse", origin=None):
+            return urlopen(Request(server + path, data=json.dumps(payload).encode(),
+                                   headers={"Origin": origin or server, "Content-Type": "application/json"}),
+                           timeout=2)
+
+        def reject(server, payload, code, **options):
+            with self.assertRaises(HTTPError) as rejected:
+                with post(server, payload, **options):
+                    pass
+            with rejected.exception as reply:
+                self.assertEqual(reply.code, code)
+
+        with serve(status, web=True, writer=source.write_output, pulse_writer=source.command_pulse) as operator:
+            with urlopen(operator + "/api/status", timeout=2) as reply:
+                data = json.load(reply)
+                self.assertTrue(data["pulse_control"])
+                self.assertEqual(data["pulse"]["version"], 1)
+            for request, origin, code in ((settings, "http://example.com", 403),
+                                          ({**settings, "duration_ms": True}, None, 400),
+                                          ({**settings, "duration_ms": 501}, None, 400),
+                                          ({**settings, "valve_mask": 0}, None, 400),
+                                          ({**settings, "input": 9}, None, 400)):
+                reject(operator, request, code, origin=origin)
+            self.assertEqual(source.writes, [])
+
+            source.fail_write = "GVL_PULSE.udiDelayMs"
+            reject(operator, settings, 502)
+            self.assertEqual(source.writes, [("u32", "GVL_PULSE.udiDurationMs", "40")])
+            source.fail_write = None
+            source.writes.clear()
+            with post(operator, settings) as reply:
+                self.assertEqual(json.load(reply), {"request_id": 1})
+            self.assertEqual(source.writes, [
+                ("u32", "GVL_PULSE.udiDurationMs", "40"), ("u32", "GVL_PULSE.udiDelayMs", "70"),
+                ("u8", "GVL_PULSE.usiValveMask", "5"), ("u8", "GVL_PULSE.usiInput", "6"),
+                ("bool", "GVL_PULSE.bFallingEdge", "true"), ("u8", "GVL_PULSE.usiCommand", "1"),
+                ("u32", "GVL_PULSE.udiRequestId", "1"),
+            ])
+            reject(operator, {"action": "arm"}, 409)
+            self.assertEqual(len(source.writes), 7)
+            for action, command_id in (("arm", 3), ("cancel", 4), ("fire", 2)):
+                previous = int(source.values["GVL_PULSE.udiRequestId"])
+                source.values["GVL_PULSE.udiAckId"] = str(previous)
+                with post(operator, {"action": action}) as reply:
+                    self.assertEqual(json.load(reply), {"request_id": previous + 1})
+                self.assertEqual(source.writes[-2:], [("u8", "GVL_PULSE.usiCommand", str(command_id)),
+                    ("u32", "GVL_PULSE.udiRequestId", str(previous + 1))])
+            source.values.update({"GVL_PULSE.udiRequestId": "4294967295", "GVL_PULSE.udiAckId": "4294967295",
+                                  "GVL_PULSE.uiState": "1"})
+            reject(operator, {"symbol": NOZZLE_OUTPUTS[0], "value": True}, 409, path="/api/output")
+            with post(operator, {"action": "cancel"}) as reply:
+                self.assertEqual(json.load(reply), {"request_id": 1})
+            source.values["GVL_PULSE.uiInterfaceVersion"] = "0"
+            reject(operator, {"action": "fire"}, 409)
+            self.assertTrue(all(symbol.startswith("GVL_PULSE.") for _, symbol, _ in source.writes))
+
+        with serve(status, web=True) as observer:
+            reject(observer, {"action": "fire"}, 405)
+
     def test_shared_drive_command_is_local_and_checks_live_plc_feedback(self):
         fake = StepperSource()
         status = FixedSource({"state": "online", "masters": []})

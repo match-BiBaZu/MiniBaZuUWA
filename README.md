@@ -119,10 +119,16 @@ npm --prefix web/plant ci --ignore-scripts
 npm --prefix web/plant run build
 ```
 
-Zusätzlich zu den Dashboard-Dateien `web/status.js` sowie `web/plant/{index.html,overview.css,overview.js}` und `web/plant/assets/{conveyor.glb,geometry.json,scene.bundle.js,three-LICENSE}` in dieselbe Verzeichnisstruktur unter `~/.local/share/minibazuuwa-dashboard/` kopieren. `web/plant/signals.json` bei der Erstinstallation ergänzen. Bei Updates eine vorhandene Anlagenzuordnung erhalten. Nach einem reinen Web-Asset-Update die Seite neu laden. Die generierten Modell- und Build-Dateien werden lokal installiert.
+Zusätzlich zu den Dashboard-Dateien `web/status.js` sowie `web/plant/{index.html,overview.css,overview.js,pulse.js}` und `web/plant/assets/{conveyor.glb,geometry.json,scene.bundle.js,three-LICENSE}` in dieselbe Verzeichnisstruktur unter `~/.local/share/minibazuuwa-dashboard/` kopieren. `web/plant/signals.json` bei der Erstinstallation ergänzen. Bei Updates eine vorhandene Anlagenzuordnung erhalten. Nach einem reinen Web-Asset-Update die Seite neu laden. Die generierten Modell- und Build-Dateien werden lokal installiert.
 
 ### Live-Signale zuordnen
 
 Je Lichtschranke unter dem CAD-Namen in `plant/signals.json` das bestätigte SPS-Symbol und mit `blockedWhen` den SPS-Wert für einen unterbrochenen Strahl angeben. Walzenanimation und Status folgen der gemeinsamen SPS-Laufanforderung `GVL_STEPPER.bRunRequest`. **Last applied setpoint** zeigt den zuletzt übernommenen Drehzahlsollwert. Die Visualisierung der Walzen benötigt keine Positionswerte. Aktive Kanalfehler erscheinen am betroffenen Motor mit SPS-Fehlercode. Die optionalen SPS-Werte sind in `plc-signals.toml` konfiguriert. Die Darstellung kann in **Demo** geprüft werden.
 
 Standardmäßig folgen die CAD-Düsen `Lechler_Nozzle_2` bis `Lechler_Nozzle_7` den SPS-Ausgängen `GVL_IO.bSetNozzleOn1` bis `GVL_IO.bSetNozzleOn6` in dieser Reihenfolge. Nach Abgleich der Schläuche kann `plant/signals.json` den optionalen Schlüssel `nozzles` mit allen sechs CAD-Namen in SPS-Ausgangsreihenfolge enthalten. Der CAD-Körper `Valve_Bank_61x32` erhält seine sechs farblich getrennten Bereiche anhand der Anschlussmitten im STEP-Modell. Ausgang 1 markiert das unterste Ventil, Ausgang 6 das oberste.
+
+### Druckluftimpuls
+
+Die [lokale Plant Overview](http://127.0.0.1:8768/overview) bietet unter **Pressure pulse** die Auswahl von Ventilen, Impulsdauer, Verzögerung und Trigger. Mit **Apply settings** übernimmst du die Parameter in die SPS. Danach löst **Trigger pulse** einen Softwareimpuls aus oder **Arm input** schaltet den ausgewählten SPS-Eingang und die gewählte Flanke scharf. **Cancel / disarm** beendet oder entwaffnet die Impulsfunktion. Die SPS übernimmt die Zeitsteuerung und schreibt die Ventilausgänge. Für kurze Impulse bleibt der Zähler abgeschlossener Impulse in der Anzeige erhalten.
+
+Die Bedienelemente erscheinen, sobald TwinCAT die Schnittstelle `GVL_PULSE` auf ADS-Port `851` bereitstellt. In der LAN-Ansicht sind Impulszustand und zuletzt übernommene Einstellungen lesbar. [TwinCAT-Auftrag und ADS-Vertrag](TWINCAT_DRUCKLUFTIMPULS.md)
