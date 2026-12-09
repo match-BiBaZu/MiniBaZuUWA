@@ -4,6 +4,7 @@ import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 
 const UNIT_Y = new THREE.Vector3(0, 1, 0);
 const vector = coordinates => new THREE.Vector3(...coordinates);
+const airOn = new THREE.Color(0x16dfab);
 
 function tube(start, end, radius, material) {
   const direction = end.clone().sub(start);
@@ -11,6 +12,32 @@ function tube(start, end, radius, material) {
   mesh.position.copy(start).lerp(end, .5);
   mesh.quaternion.setFromUnitVectors(UNIT_Y, direction.normalize());
   return mesh;
+}
+
+function localMaterials(node) {
+  const surfaces = [];
+  node.traverse(mesh => {
+    if (!mesh.isMesh) return;
+    const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    const copies = materials.map(original => original.clone());
+    mesh.material = Array.isArray(mesh.material) ? copies : copies[0];
+    for (const surface of copies) {
+      surfaces.push({surface, color: surface.color.clone(), emissive: surface.emissive?.clone(),
+        intensity: surface.emissiveIntensity});
+    }
+  });
+  return surfaces;
+}
+
+function highlightPneumatic(part, active) {
+  for (const {surface, color, emissive, intensity} of part.surfaces) {
+    surface.color.copy(color);
+    if (active) surface.color.lerp(airOn, .77);
+    if (emissive) {
+      surface.emissive.copy(active ? airOn : emissive);
+      surface.emissiveIntensity = active ? .7 : intensity;
+    }
+  }
 }
 
 export async function mountScene(viewport, select) {
@@ -22,6 +49,11 @@ export async function mountScene(viewport, select) {
     }),
   ]);
   const model = gltf.scene;
+  function cadNode(name) {
+    const node = model.getObjectByName(name);
+    if (!node) throw new Error(`Missing CAD node ${name}`);
+    return node;
+  }
   const scene = new THREE.Scene();
   scene.add(model);
   scene.add(new THREE.HemisphereLight(0xe4f5ff, 0x647287, 2.1));
@@ -42,8 +74,7 @@ export async function mountScene(viewport, select) {
   scene.add(grid);
 
   const sensors = geometry.sensors.map(({node: name, beam}) => {
-    const node = model.getObjectByName(name);
-    if (!node) throw new Error(`Missing CAD node ${name}`);
+    const node = cadNode(name);
     const material = new THREE.MeshBasicMaterial({transparent: true, depthWrite: false});
     const beamLine = tube(vector(beam[0]), vector(beam[1]), .0018, material);
     const indicator = new THREE.Mesh(
@@ -53,23 +84,12 @@ export async function mountScene(viewport, select) {
     indicator.position.copy(vector(beam[0]));
     indicator.renderOrder = 2;
     scene.add(beamLine, indicator);
-    const surfaces = [];
-    node.traverse(mesh => {
-      if (!mesh.isMesh) return;
-      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-      const copies = materials.map(original => original.clone());
-      mesh.material = Array.isArray(mesh.material) ? copies : copies[0];
-      copies.forEach(surface => {
-        if (surface.emissive) surfaces.push([surface, surface.emissive.clone(), surface.emissiveIntensity]);
-      });
-    });
-    return {name, node, material, indicator, surfaces};
+    return {name, node, material, indicator, surfaces: localMaterials(node)};
   });
 
   const marker = new THREE.MeshBasicMaterial({color: 0x4dfadb});
   const rollers = geometry.rollers.map(({node: name, axis: direction, pivot, mark}) => {
-    const node = model.getObjectByName(name);
-    if (!node) throw new Error(`Missing CAD node ${name}`);
+    const node = cadNode(name);
     if (node.getWorldPosition(new THREE.Vector3()).distanceTo(vector(pivot)) > .001) {
       throw new Error(`Roller pivot differs from CAD origin for ${name}`);
     }
@@ -82,6 +102,19 @@ export async function mountScene(viewport, select) {
     return {node, axis, worldAxis, indicator};
   });
 
+  function pneumaticPart(name) {
+    const node = cadNode(name);
+    return {name, node, surfaces: localMaterials(node)};
+  }
+  const nozzleNames = geometry.pneumatics?.nozzles ?? [];
+  const nozzles = nozzleNames.map(pneumaticPart);
+  const valveBank = geometry.pneumatics ? pneumaticPart(geometry.pneumatics.valveBank) : null;
+  const pneumaticBounds = new THREE.Box3();
+  if (valveBank) {
+    for (const {node} of [...nozzles, valveBank]) pneumaticBounds.expandByObject(node, true);
+  }
+  let nozzleChannels = new Map();
+
   const selection = new THREE.BoxHelper(sensors[0].node, 0x4de3c4);
   selection.visible = false;
   scene.add(selection);
@@ -93,20 +126,31 @@ export async function mountScene(viewport, select) {
   const camera = new THREE.PerspectiveCamera(37, 1, sphere.radius * .055, sphere.radius * 25);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
-  controls.minDistance = sphere.radius * .48;
+  controls.minDistance = sphere.radius * .12;
   controls.maxDistance = sphere.radius * 12;
 
   let dirty = true;
   let moving = false;
   let last = 0;
-  function reset() {
+  function frame(target, direction) {
     const halfFov = THREE.MathUtils.degToRad(camera.fov / 2);
     const fit = Math.sin(Math.min(halfFov, Math.atan(Math.tan(halfFov) * camera.aspect)));
-    const distance = Math.min(controls.maxDistance, sphere.radius * 1.02 / fit);
-    controls.target.copy(sphere.center);
-    camera.position.copy(sphere.center).add(new THREE.Vector3(.45, 1.45, 1.15).normalize().multiplyScalar(distance));
+    const distance = Math.min(controls.maxDistance, target.radius * 1.12 / fit);
+    controls.target.copy(target.center);
+    camera.position.copy(target.center).add(direction.normalize().multiplyScalar(distance));
     controls.update();
     dirty = true;
+  }
+
+  function reset() {
+    frame(sphere, new THREE.Vector3(.45, 1.45, 1.15));
+  }
+
+  function focusPneumatics() {
+    if (pneumaticBounds.isEmpty()) return;
+    const target = pneumaticBounds.getBoundingSphere(new THREE.Sphere());
+    // The nozzles face the slide from underneath the front frame.
+    frame(target, new THREE.Vector3(1, -.65, -1));
   }
 
   function resize() {
@@ -126,6 +170,7 @@ export async function mountScene(viewport, select) {
   const pickable = new Map([
     ...sensors.map(({name, node}) => [node, name]),
     ...rollers.map(({node}) => [node, "drive"]),
+    ...nozzles.map(({name, node}) => [node, name]),
   ]);
   let down = null;
   renderer.domElement.addEventListener("pointerdown", event => {
@@ -142,10 +187,11 @@ export async function mountScene(viewport, select) {
       (event.clientX - frame.left) / frame.width * 2 - 1,
       1 - (event.clientY - frame.top) / frame.height * 2,
     ), camera);
-    const hit = raycaster.intersectObjects([...pickable.keys()], true)[0];
+    const hit = raycaster.intersectObject(model, true)[0];
     for (let node = hit?.object; node; node = node.parent) {
       if (pickable.has(node)) {
-        select(pickable.get(node));
+        const part = pickable.get(node);
+        select(nozzleChannels.get(part) ?? part);
         break;
       }
     }
@@ -170,27 +216,37 @@ export async function mountScene(viewport, select) {
   }
   renderer.setAnimationLoop(animate);
 
-  function show(states, selected, animateMotion) {
+  function show(states, selected, animateMotion, nozzleOrder = nozzleNames) {
     for (const {name, material, indicator, surfaces} of sensors) {
       const state = states.get(name)?.state;
       material.color.set(state === "clear" ? 0xff454d : state === "blocked" ? 0xa8b3c0 : 0x678197);
       material.opacity = state === "clear" ? .95 : state === "blocked" ? .64 : .23;
       indicator.material.color.copy(material.color);
       indicator.material.opacity = Math.min(1, material.opacity + .14);
-      for (const [surface, original, intensity] of surfaces) {
-        surface.emissive.copy(original);
+      for (const {surface, emissive, intensity} of surfaces) {
+        if (!emissive) continue;
+        surface.emissive.copy(emissive);
         if (state === "blocked") surface.emissive.set(0xe39326);
         surface.emissiveIntensity = state === "blocked" ? .85 : intensity;
       }
     }
+    nozzleChannels = new Map(nozzleOrder.map((name, index) => [name, `valve-${index + 1}`]));
+    let airRequested = false;
+    for (const nozzle of nozzles) {
+      const active = states.get(nozzleChannels.get(nozzle.name))?.active === true;
+      highlightPneumatic(nozzle, active);
+      airRequested ||= active;
+    }
+    if (valveBank) highlightPneumatic(valveBank, airRequested);
     moving = animateMotion && states.get("drive")?.active === true;
     for (const {indicator} of rollers) indicator.visible = moving;
     const focus = sensors.find(sensor => sensor.name === selected)?.node ??
+      nozzles.find(nozzle => nozzleChannels.get(nozzle.name) === selected)?.node ??
       (selected === "drive" ? rollers[0].node : null);
     selection.visible = focus !== null;
     if (focus) selection.setFromObject(focus);
     dirty = true;
   }
 
-  return {reset, show};
+  return {reset, show, focusPneumatics, nozzleNames};
 }

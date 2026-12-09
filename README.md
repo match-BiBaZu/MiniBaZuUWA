@@ -103,24 +103,26 @@ Die Seite ist am [Kamera-Laptop auf Port 8767](http://MiniDashasMiniBazuBook.iso
 
 ## Plant Overview
 
-Die Seite [Plant Overview](http://169.254.171.85:8767/overview) visualisiert die Förderanlage in der V28-Home-Stellung. **Live** zeigt den SPS-Stand an. **Demo** bietet pro ausgewählter Komponente eine Aktion im Browser. Klicks auf Sensoren oder Rollen im Modell und auf Einträge in der Seitenleiste öffnen das jeweilige Signaldetail. Die sechs Ventilsymbole zeigen in Live die vorhandenen SPS-Ausgangsbefehle. Die Strahlen und die Walzengeschwindigkeit sind schematisch.
+Die Seite [Plant Overview](http://169.254.171.85:8767/overview) visualisiert die Förderanlage in der V29-Home-Stellung. **Live** zeigt den SPS-Stand an. **Demo** bietet pro ausgewählter Komponente eine Aktion im Browser. Klicks auf Sensoren, Rollen oder Düsen im Modell und auf Einträge in der Seitenleiste öffnen das jeweilige Signaldetail. **Pneumatics view** zeigt Düsen und Ventilbank aus der Nähe. Aktive Ausgangsbefehle färben die zugeordneten Düsen und den gemeinsamen CAD-Körper der Ventilbank ein. Die Strahlen und die Walzengeschwindigkeit sind schematisch.
 
 Auf ROSmini oder dem Kamera-Laptop öffnet `http://127.0.0.1:8768/overview` die lokale Bedienansicht. Unter **Conveyor drive** stellst du für beide Motoren gemeinsam 0 bis 100 U/min und die Richtung ein. **Start both** übernimmt Tempo und Richtung. **Stop both** fordert den gemeinsamen Halt an. Der Regler zeigt die Auswahl für den nächsten Start. Die letzte von der SPS übernommene Einstellung steht bei **Last applied setpoint**. Bei 0 U/min bleibt der Startknopf deaktiviert.
 
 ### Modell exportieren und installieren
 
-Die V28-STEP-Datei stammt aus `BiBaZu_Conveyor_V28_SensorsIntegrated`. Der Export verwendet Python mit CadQuery-OCP `8.0.1.1.0`, im UWA-Workspace unter `.venvs/oak-model` verfügbar. Three.js und esbuild sind im Lockfile von `web/plant` versioniert. Der Build ist auf dem Entwicklungsrechner auszuführen. Die Browser laden sämtliche Dateien vom Dashboard-Server.
+Die V29-STEP-Datei stammt aus `BiBaZu_Conveyor_V29_PneumaticsIntegrated`. Der Export verwendet Python mit CadQuery-OCP `8.0.1.1.0`, im UWA-Workspace unter `.venvs/oak-model` verfügbar. Three.js und esbuild sind im Lockfile von `web/plant` versioniert. Der Build ist auf dem Entwicklungsrechner auszuführen. Die Browser laden sämtliche Dateien vom Dashboard-Server.
 
 ```bash
 cad_python=~/UWA_ws/.venvs/oak-model/bin/python
-model=~/Downloads/BiBaZu_Conveyor_V28_SensorsIntegrated/V28_Conveyor_Home.step
+model=~/Downloads/BiBaZu_Conveyor_V29_PneumaticsIntegrated/V29_Conveyor_Home.step
 "$cad_python" tools/export_plant.py "$model" web/plant/assets
 npm --prefix web/plant ci --ignore-scripts
 npm --prefix web/plant run build
 ```
 
-Zusätzlich zu den Dashboard-Dateien `web/status.js` sowie `web/plant/{index.html,overview.css,overview.js}` und `web/plant/assets/{conveyor.glb,geometry.json,scene.bundle.js,three-LICENSE}` in dieselbe Verzeichnisstruktur unter `~/.local/share/minibazuuwa-dashboard/` kopieren. `web/plant/signals.json` bei der Erstinstallation ergänzen. Bei Updates eine vorhandene Anlagenzuordnung erhalten. Den zuständigen Benutzer-Dienst nach der Installation neu starten. Die generierten Modell- und Build-Dateien werden lokal installiert.
+Zusätzlich zu den Dashboard-Dateien `web/status.js` sowie `web/plant/{index.html,overview.css,overview.js}` und `web/plant/assets/{conveyor.glb,geometry.json,scene.bundle.js,three-LICENSE}` in dieselbe Verzeichnisstruktur unter `~/.local/share/minibazuuwa-dashboard/` kopieren. `web/plant/signals.json` bei der Erstinstallation ergänzen. Bei Updates eine vorhandene Anlagenzuordnung erhalten. Nach einem reinen Web-Asset-Update die Seite neu laden. Die generierten Modell- und Build-Dateien werden lokal installiert.
 
 ### Live-Signale zuordnen
 
 Je Lichtschranke unter dem CAD-Namen in `plant/signals.json` das bestätigte SPS-Symbol und mit `blockedWhen` den SPS-Wert für einen unterbrochenen Strahl angeben. Walzenanimation und Status folgen der gemeinsamen SPS-Laufanforderung `GVL_STEPPER.bRunRequest`. **Last applied setpoint** zeigt den zuletzt übernommenen Drehzahlsollwert. Die Visualisierung der Walzen benötigt keine Positionswerte. Aktive Kanalfehler erscheinen am betroffenen Motor mit SPS-Fehlercode. Die optionalen SPS-Werte sind in `plc-signals.toml` konfiguriert. Die Darstellung kann in **Demo** geprüft werden.
+
+Standardmäßig folgen die CAD-Düsen `Lechler_Nozzle_2` bis `Lechler_Nozzle_7` den SPS-Ausgängen `GVL_IO.bSetNozzleOn1` bis `GVL_IO.bSetNozzleOn6` in dieser Reihenfolge. Nach Abgleich der Schläuche kann `plant/signals.json` den optionalen Schlüssel `nozzles` mit allen sechs CAD-Namen in SPS-Ausgangsreihenfolge enthalten. Sobald ein Ausgang aktiv ist, leuchtet auch der gemeinsame Ventilbank-Körper `Valve_Bank_61x32`.

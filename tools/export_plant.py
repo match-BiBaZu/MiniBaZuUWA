@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export the V28 Home assembly and its interaction points for Plant Overview."""
+"""Export the conveyor Home assembly and its interaction points for Plant Overview."""
 
 import argparse
 from collections import Counter
@@ -26,6 +26,8 @@ from OCP.gp import gp_Pnt, gp_Vec
 
 SENSORS = ("SICK_GTE6_Left", "SICK_GTE6_Right")
 ROLLERS = ("Roller_Near_Upper", "Roller_Near_Lower", "Roller_Far_Upper", "Roller_Far_Lower")
+NOZZLES = tuple(f"Lechler_Nozzle_{number}" for number in range(2, 8))
+VALVE_BANK = "Valve_Bank_61x32"
 
 
 def label_name(label):
@@ -51,19 +53,24 @@ def export_model(source, output):
     roots = Sequence_TDF_Label()
     shapes.GetFreeShapes(roots)
     if roots.Length() != 1:
-        raise ValueError("Expected one V28 Home assembly")
+        raise ValueError("Expected one conveyor assembly")
     root = roots.Value(1)
     parts = Sequence_TDF_Label()
     shapes.GetComponents_s(root, parts)
     names = [label_name(parts.Value(index)) for index in range(1, parts.Length() + 1)]
-    if any(names.count(name) != 1 for name in (*SENSORS, *ROLLERS)):
+    occurrences = Counter(names)
+    if any(occurrences[name] != 1 for name in (*SENSORS, *ROLLERS)):
         raise ValueError("Each of the two sensors and four rollers must occur once")
+    pneumatic_names = (*NOZZLES, VALVE_BANK)
+    has_pneumatics = source.stem.startswith("V29_") or any(occurrences[name] for name in pneumatic_names)
+    if has_pneumatics and any(occurrences[name] != 1 for name in pneumatic_names):
+        raise ValueError("Each of the six nozzles and the valve bank must occur once")
 
     sensors, rollers = [], []
     for index, name in enumerate(names, start=1):
         pose = shapes.GetLocation_s(parts.Value(index)).Transformation()
         if name in SENSORS:
-            # V28's sensor reference defines its optical face at X=0, looking along -X.
+            # The sensor reference defines its optical face at X=0, looking along -X.
             # The schematic ray starts at the midpoint of the face and crosses the slide.
             beam = [y_up(gp_Pnt(x, 15.7, 6).Transformed(pose), .001) for x in (0, -125)]
             sensors.append({"node": name, "beam": beam})
@@ -98,10 +105,14 @@ def export_model(source, output):
         json_length, = struct.unpack_from("<I", header, 12)
         scene = json.loads(stream.read(json_length))
     exported = Counter(node.get("name") for node in scene["nodes"])
-    if any(exported[name] != 1 for name in (*SENSORS, *ROLLERS)):
+    interaction_nodes = (*SENSORS, *ROLLERS, *(pneumatic_names if has_pneumatics else ()))
+    if any(exported[name] != 1 for name in interaction_nodes):
         raise RuntimeError("GLB did not preserve unique interaction nodes")
+    geometry = {"sensors": sensors, "rollers": rollers}
+    if has_pneumatics:
+        geometry["pneumatics"] = {"nozzles": NOZZLES, "valveBank": VALVE_BANK}
     (output / "geometry.json").write_text(
-        json.dumps({"sensors": sensors, "rollers": rollers}, indent=2) + "\n", encoding="utf-8")
+        json.dumps(geometry, indent=2) + "\n", encoding="utf-8")
     print(f"Exported {len(names)} occurrences, {len(scene['meshes'])} meshes, {target.stat().st_size:,} bytes")
 
 

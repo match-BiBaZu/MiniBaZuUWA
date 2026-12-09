@@ -7,7 +7,7 @@ const subjects = [
   {id: "drive", title: "Rollers", kind: "drive"},
   ...Array.from({length: 6}, (_, index) => ({
     id: `valve-${index + 1}`, title: `Valve ${index + 1}`, kind: "valve",
-    symbol: `GVL_IO.bSetNozzleOn${index + 1}`,
+    channel: index + 1, symbol: `GVL_IO.bSetNozzleOn${index + 1}`,
   })),
 ];
 
@@ -215,7 +215,16 @@ function render() {
   }
   const detail = states.get(selected.id);
   const stale = !demo && snapshot.state !== "online" && Boolean(snapshot.sampled_at);
-  $("detail-heading").textContent = selected.kind === "valve" ? `${selected.title} command` : selected.title;
+  const cadNozzles = view?.nozzleNames ?? [];
+  const configuredNozzles = config.nozzles;
+  const mapped = Array.isArray(configuredNozzles) && configuredNozzles.length === cadNozzles.length
+    && cadNozzles.every(name => configuredNozzles.includes(name));
+  const nozzleOrder = mapped ? configuredNozzles : cadNozzles;
+  const nozzle = selected.kind === "valve" ? nozzleOrder[selected.channel - 1] : null;
+  const nozzleNumber = nozzle?.split("_").at(-1);
+  $("nozzle-mapping-note").hidden = !cadNozzles.length || mapped;
+  $("detail-heading").textContent = selected.kind === "valve"
+    ? `${selected.title} command${nozzleNumber ? ` · Nozzle ${nozzleNumber}` : ""}` : selected.title;
   $("detail-state").textContent = detail.label + (stale && detail.active !== undefined ? " · Last known" : "");
   $("detail-signal").textContent = demo ? "Demo input" : detail.symbol ?? "";
   const action = $("demo-action");
@@ -227,7 +236,7 @@ function render() {
       valve: detail.active ? "Set valve off" : "Set valve on",
     }[selected.kind];
   }
-  view?.show(states, selected.id, demo || snapshot.state === "online");
+  view?.show(states, selected.id, demo || snapshot.state === "online", nozzleOrder);
 }
 
 $("mode-live").addEventListener("click", () => {
@@ -251,7 +260,7 @@ async function loadConfig() {
     const response = await fetch("/plant/signals.json", {cache: "no-store"});
     if (!response.ok) throw new Error("Missing signal configuration");
     const signals = await response.json();
-    config = {sensors: signals.sensors ?? {}};
+    config = {sensors: signals.sensors ?? {}, nozzles: signals.nozzles};
   } catch (error) {
     console.warn("Could not load plant signal configuration", error);
   }
@@ -264,6 +273,9 @@ async function loadView() {
     view = await mountScene($("plant-viewport"), select);
     $("reset-view").addEventListener("click", view.reset);
     $("reset-view").disabled = false;
+    const pneumaticView = $("pneumatic-view");
+    pneumaticView.addEventListener("click", view.focusPneumatics);
+    pneumaticView.hidden = !view.nozzleNames.length;
     $("model-status").hidden = true;
     $("stage-help").hidden = false;
     render();

@@ -39,9 +39,12 @@
         <header class="stage-header">
           <div>
             <h2>MiniBaZu conveyor</h2>
-            <p>V28 · Home</p>
+            <p>V29 · Home</p>
           </div>
-          <button class="stage-button" type="button" id="reset-view" disabled>Reset view</button>
+          <div class="stage-actions">
+            <button class="stage-button" type="button" id="pneumatic-view" hidden>Pneumatics view</button>
+            <button class="stage-button" type="button" id="reset-view" disabled>Reset view</button>
+          </div>
         </header>
         <p class="model-status" id="model-status" role="status">Loading 3D model…</p>
         <footer class="stage-footer" id="stage-help" hidden>
@@ -85,6 +88,7 @@
         <section class="plant-card">
           <h2>Valve commands</h2>
           <div class="valve-grid" id="valve-list"></div>
+          <p class="drive-note" id="nozzle-mapping-note" hidden>Showing CAD order. Hose routing unverified.</p>
         </section>
         <section class="plant-card plant-detail" aria-labelledby="detail-heading">
           <h2 id="detail-heading"></h2>
