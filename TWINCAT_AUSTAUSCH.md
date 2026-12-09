@@ -52,7 +52,24 @@ Die beiden EL7062-Kanäle bilden für die Bedienung **einen Antrieb**. Sie erhal
 
 1. **DMC-Antrieb in Betrieb nehmen.** Der Build und die aktive PDO-Zuordnung sind bestätigt. Die physischen Kanalrichtungen und die Motorparameter mit dem Bediener bestätigen. Aktuell meldet die Steuerung `bConfigured = FALSE`. [TwinCAT-DMC-Inbetriebnahme](https://infosys.beckhoff.com/content/1033/el7062/16497196939.html)
 2. **Zuordnung der Lichtschranken abschließen.** Je Lichtschranke einen Signalwechsel beobachten und den physischen Kanal dem vorhandenen `GVL_IO.DI_*`-Symbol zuordnen.
-3. **Fahrtest zurückmelden.** Beim mit dem Bediener abgestimmten Fahrtest gleichen Sollwert, gemeinsame Start- und Stoppzyklen und den Stillstand beider Kanäle im Trace nachweisen. Bei einem abgewiesenen Start oder Kanalfehler den Halt des anderen Kanals und die neue Startflanke prüfen.
+3. **Fahrtest zurückmelden.** Den folgenden Ablauf verwenden und die Ergebnisse unter „Rückmeldung aus Windows“ eintragen.
+
+## Fahrtest der beiden Schrittmotoren
+
+**Lesender Vorabcheck, 09.12.2026 um 15:20 AWST.** Der CX9020 ist in `Run`, die EL7062 ist in DMC (`0x83`) und `MAIN.bBusValid` meldet `TRUE`. `GVL_STEPPER.bConfigured`, `bBothReady`, `bRunRequest` und `bBothStopped` melden `FALSE`. Die laufende SPS meldet `fMaxVelocity = 1000` Motor-U/min. Beide Richtungsparameter `GVL_DMC.cDirection1` und `cDirection2` sind `+1`. Beide Rampen betragen 250 Motor-U/min/s. Die physischen Kanalrichtungen und der gemeinsame Fahrablauf sind noch ungeprüft.
+
+1. **Reale Motoren zuordnen.** Die tatsächlich an EL7062-Kanal 1 und 2 angeschlossenen Motoren und deren Parameter in XAE mit dem Bediener abgleichen. Das V28-CAD führt an der fernen unteren Walze `Motor42BL40` als Referenz. Unter der Bezeichnung 42BL40 gibt es auch dreiphasige BLDC-Motoren. Am Typenschild oder anhand der realen Verdrahtung klären, welches Modell eingebaut ist. Die EL7062 unterstützt zweiphasige Schrittmotoren. Wenn tatsächlich ein BLDC an ihr angeschlossen ist, den betroffenen Anschluss vor dem Fahrtest klären. [Beckhoff zu den unterstützten Motoren](https://infosys.beckhoff.com/content/1033/el7062/16284010123.html) · [42BL40-Herstellerbeispiel](https://zjdzmotor.com/en/product_details.html?id=310)
+2. **Trace vorbereiten.** In XAE das Ziel `CX-4B91F8` und SPS-Port `851` wählen. Die Signale in der Tabelle unten mit der Task-Abtastzeit von `PlcTask` (10 ms) auf einer gemeinsamen Zeitachse aufzeichnen. Bei einer Start- oder Stoppflanke die beiden Bausteine direkt vergleichen. [Beckhoff zur Scope-ADS-Abtastung](https://infosys.beckhoff.com/content/1033/te13xx_tc3_scopeview/10380004619.html)
+3. **Antrieb für den Test bereitstellen.** Bei `bRunRequest = FALSE` die bestätigten Motorparameter und Kanalrichtungen im XAE-Projekt übernehmen. `GVL_DMC.cMotionConfigured` im Projekt auf `TRUE` setzen und den Stand mit dem Bediener auf dem CX9020 laden. Vor der Startflanke online prüfen, dass `bConfigured` und `bBothReady` auf `TRUE` stehen. Bei fehlender Bereitschaft oder einem Kanalfehler den gemeldeten Zustand und beide Fehlernummern aufnehmen.
+4. **Kurzen gemeinsamen Lauf prüfen.** In der XAE-Onlineansicht bei `bRunRequest = FALSE` den vor Ort vereinbarten niedrigen Sollwert in `GVL_STEPPER.fVelocitySetpoint` schreiben, zum Beispiel `+30` Motor-U/min. Den akzeptierten Betrag an `fMaxVelocity` prüfen. Mit **Write values** `GVL_STEPPER.bRunRequest` auf `TRUE` schreiben. Beide Motoren sollen gemeinsam in Förderrichtung anlaufen. Zum gemeinsamen Halt `bRunRequest = FALSE` schreiben und `bBothStopped = TRUE` sowie den tatsächlichen Stillstand beider Motoren prüfen. Bei unerwarteter Bewegung den Lauf direkt beenden. [Beckhoff zu Write values](https://infosys.beckhoff.com/content/1033/tc3_plc_intro/2531621771.html)
+5. **Ergebnis zurückmelden.** Im Trace müssen die beiden Startflanken und die beiden Haltflanken jeweils im selben SPS-Zyklus liegen. Beide Fahrbausteine müssen denselben Geschwindigkeitssollwert erhalten. Bei einer Ablehnung oder Störung den Fehler und den Halt des anderen Kanals auswerten. Ein erneuter Lauf braucht eine neue steigende Flanke. Trace, Test-Sollwert, Zuordnung und Drehrichtung je Kanal, beobachteten Start und Halt sowie Fehlernummern im Windows-Abschnitt festhalten. Den Versuch mit `bRunRequest = FALSE` und beiden Motoren im Stillstand abschließen.
+
+| Trace | Symbole auf Port `851` |
+| --- | --- |
+| Bedienanforderung und Sollwert | `bRunRequest`, `fVelocitySetpoint`, `fAppliedVelocity` unter `GVL_STEPPER` |
+| Start beider Bausteine | `MAIN.bStartBoth`, `MAIN.fbMove1.Execute`, `MAIN.fbMove2.Execute`, `MAIN.fbMove1.Velocity`, `MAIN.fbMove2.Velocity` |
+| Stopp beider Bausteine | `MAIN.bHaltBoth`, `MAIN.fbHalt1.Execute`, `MAIN.fbHalt2.Execute`, `MAIN.bAtRest1`, `MAIN.bAtRest2` |
+| Gemeinsame Rückmeldung und Fehler | `bBothReady`, `bBothRunning`, `bBothStopped`, `bStartRejected`, `bChannel1Error`, `bChannel2Error`, `nChannel1ErrorId`, `nChannel2ErrorId` unter `GVL_STEPPER` |
 
 ## Rückmeldung aus Windows
 
