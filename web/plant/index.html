@@ -57,7 +57,7 @@
           <header class="stage-header">
             <div>
               <h2>MiniBaZu conveyor</h2>
-              <p>V29 · Home</p>
+              <p>V30 · Home</p>
             </div>
             <div class="stage-actions">
               <button class="stage-button" type="button" id="pneumatic-view" hidden>Pneumatics view</button>
@@ -68,8 +68,8 @@
           <footer class="stage-footer" id="stage-help" hidden>
             <span>Drag to orbit · Scroll or pinch to zoom</span>
             <div class="beam-legend" aria-label="Beam colors">
-              <span><i class="clear-beam"></i>Clear</span>
-              <span><i class="blocked-beam"></i>Blocked</span>
+              <span><i class="clear-beam"></i>No part</span>
+              <span><i class="blocked-beam"></i>Part detected</span>
             </div>
           </footer>
         </section>
@@ -123,6 +123,10 @@
               </select></label>
             </div>
             <fieldset class="pulse-valves" id="pulse-valves"><legend>Valves</legend></fieldset>
+            <div class="pulse-camera" id="pulse-camera-option" hidden>
+              <label><input type="checkbox" id="pulse-camera"> Record with IDS</label>
+              <a class="drive-controls-link" id="pulse-recorder" target="_blank" rel="noopener">Open IDS recorder</a>
+            </div>
             <div class="pulse-actions">
               <button class="stage-button" id="pulse-apply" type="submit" disabled>Apply settings</button>
               <button class="stage-button drive-start" id="pulse-fire" type="button" disabled>Trigger pulse</button>

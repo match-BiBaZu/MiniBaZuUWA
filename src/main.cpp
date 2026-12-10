@@ -2,10 +2,12 @@
 
 #include <array>
 #include <charconv>
+#include <exception>
 #include <iomanip>
 #include <iostream>
 #include <limits>
 #include <string_view>
+#include <thread>
 #include <type_traits>
 #include <utility>
 
@@ -23,6 +25,7 @@ Commands:
   read TYPE SIGNAL                           Read one signal
   read-many TYPE SIGNAL [TYPE SIGNAL ...]     Read multiple signals in one ADS request
   write TYPE SIGNAL VALUE                    Write one mapped output
+  trigger-camera                             Send one pulse to the IDS camera output
 
 TYPE: bool, i8, u8, i16, u16, i32, u32, f32, f64
 SIGNAL: TwinCAT symbol name or @INDEX_GROUP:INDEX_OFFSET (decimal or 0x-prefixed)
@@ -187,6 +190,35 @@ void print_inventory_json(const std::vector<EthercatMaster>& masters) {
     std::cout << "]\n";
 }
 
+void trigger_camera(const Endpoint& endpoint) {
+    using namespace std::chrono_literals;
+    const Signal camera{"GVL_IO.bTriggerCamera", Type::boolean, Direction::output};
+    Client plc(endpoint);
+    if (plc.state().ads != 5 || std::get<bool>(plc.read(camera))) {
+        throw std::invalid_argument("The PLC must be running with the camera output low");
+    }
+    const auto reset = [&](Client& client) {
+        client.write(camera, false);
+        if (std::get<bool>(client.read(camera))) {
+            throw std::runtime_error("The camera output still reads high");
+        }
+    };
+    try {
+        plc.write(camera, true);
+        std::this_thread::sleep_for(100ms);
+        reset(plc);
+    } catch (...) {
+        // Reconnect after a failure, but never repeat the rising edge.
+        try {
+            Client recovery(endpoint);
+            reset(recovery);
+        } catch (const std::exception& error) {
+            std::cerr << "Could not reset camera output: " << error.what() << '\n';
+        }
+        throw;
+    }
+}
+
 int run(Args args) {
     Endpoint endpoint{"", "", "", 851};
     while (!args.empty() && args.front().starts_with("--")) {
@@ -249,6 +281,9 @@ int run(Args args) {
         const auto value = parse_value(signal.type, args[2]);
         Client(endpoint).write(signal, value);
         std::cout << "Output write acknowledged by ADS\n";
+    } else if (command == "trigger-camera" && args.empty()) {
+        trigger_camera(endpoint);
+        std::cout << "Camera trigger sent and output restored low\n";
     } else {
         throw std::invalid_argument("Invalid command or arguments; see --help");
     }

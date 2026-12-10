@@ -6,6 +6,7 @@ from pathlib import Path
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 import sys
@@ -14,7 +15,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "web"))
 from dashboard import AdsSource, STEPPER_MAX_VELOCITY, STEPPER_READY, STEPPER_REQUEST, STEPPER_SPEED
 from dashboard import NOZZLE_OUTPUTS, PULSE_STATUS, REGULATOR_FEEDBACK, REGULATOR_SETPOINT
-from dashboard import Upstream, load_plc_signals, make_server, unavailable
+from dashboard import CameraRecorder, Upstream, load_plc_signals, make_server, unavailable
 
 
 class Source(AdsSource):
@@ -102,8 +103,8 @@ class PulseSource(StepperSource):
 
 
 @contextmanager
-def serve(source, web=False, writer=None, stepper_writer=None, pulse_writer=None):
-    with make_server("127.0.0.1", 0, source, web, writer, stepper_writer, pulse_writer) as server:
+def serve(source, web=False, writer=None, stepper_writer=None, pulse_writer=None, camera_recorder=None):
+    with make_server("127.0.0.1", 0, source, web, writer, stepper_writer, pulse_writer, camera_recorder) as server:
         worker = threading.Thread(target=server.serve_forever)
         worker.start()
         try:
@@ -230,6 +231,58 @@ class DashboardTest(unittest.TestCase):
 
         with serve(status, web=True) as observer:
             reject(observer, {"action": "fire"}, 405)
+
+    def test_camera_is_recording_before_the_software_pulse_is_sent(self):
+        source = PulseSource()
+        source.values["GVL_PULSE.usiAppliedValveMask"] = "1"
+        status = FixedSource({"state": "online", "masters": [], "pulse": source.pulse_status()})
+        camera = source.camera_recorder = CameraRecorder("http://127.0.0.1:8765")
+        actions = []
+        phase = "idle"
+        capture_works = False
+        original_request = source.request
+
+        def camera_request(action, *, post=False):
+            nonlocal phase
+            if action == "arm" and post:
+                actions.append("arm")
+                phase = "armed"
+            elif action == "cancel" and post:
+                actions.append("cancel")
+                phase = "idle"
+            return {"phase": phase, "mode": "plc", "active": phase != "idle"}
+
+        def ads_request(*command, **kwargs):
+            nonlocal phase
+            if command == ("trigger-camera",):
+                self.assertEqual(phase, "armed")
+                actions.append("trigger camera")
+                if capture_works:
+                    phase = "recording"
+                return ""
+            if command[:2] == ("write", "u32") and command[2] == "GVL_PULSE.udiRequestId":
+                self.assertEqual(phase, "recording")
+                actions.append("trigger pressure")
+            return original_request(*command, **kwargs)
+
+        with (patch.object(camera, "request", side_effect=camera_request),
+              patch.object(source, "request", side_effect=ads_request),
+              serve(status, web=True, pulse_writer=source.command_pulse, camera_recorder=camera) as operator):
+            with urlopen(operator + "/api/status", timeout=2) as reply:
+                self.assertEqual(json.load(reply)["pulse_camera_url"], camera.url)
+            request = Request(operator + "/api/pulse", data=b'{"action":"fire","camera":true}',
+                              headers={"Origin": operator, "Content-Type": "application/json"})
+            with self.assertRaises(HTTPError) as rejected:
+                urlopen(request, timeout=2)
+            with rejected.exception as reply:
+                self.assertEqual(reply.code, 409)
+            self.assertEqual(actions, ["arm", "trigger camera", "cancel"])
+            self.assertEqual(source.writes, [])
+            capture_works = True
+            actions.clear()
+            with urlopen(request, timeout=2) as reply:
+                self.assertEqual(json.load(reply), {"request_id": 1})
+            self.assertEqual(actions, ["arm", "trigger camera", "trigger pressure"])
 
     def test_shared_drive_command_is_local_and_checks_live_plc_feedback(self):
         fake = StepperSource()

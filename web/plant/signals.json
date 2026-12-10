@@ -1,6 +1,6 @@
 {
   "sensors": {
-    "SICK_GTE6_Left": {"symbol": null, "blockedWhen": true},
-    "SICK_GTE6_Right": {"symbol": null, "blockedWhen": true}
+    "SICK_GTE6_Left": {"symbol": "GVL_IO.DI_1002_02", "blockedWhen": false},
+    "SICK_GTE6_Right": {"symbol": "GVL_IO.DI_1002_01", "blockedWhen": false}
   }
 }

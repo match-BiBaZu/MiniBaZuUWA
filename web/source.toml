@@ -3,6 +3,10 @@ host = "10.77.18.2"
 local_net_id = "10.77.18.1.1.1"
 net_id = "5.75.145.248.1.1"
 
+# Optional local camera recording for software pressure pulses.
+# [camera]
+# recorder_url = "http://169.254.171.85:8765"
+
 # Add a block for each mapped TwinCAT signal. Use the real port and symbol or
 # @IndexGroup:IndexOffset from ADS Info. The terminal address groups its row.
 # [[signals]]

@@ -11,9 +11,11 @@ from pathlib import Path
 import re
 import subprocess
 import threading
+import time
 import tomllib
 from urllib.error import HTTPError
-from urllib.request import build_opener, ProxyHandler
+from urllib.parse import urlsplit
+from urllib.request import build_opener, ProxyHandler, Request
 
 
 WEB_ROOT = Path(__file__).resolve().parent
@@ -110,7 +112,7 @@ def load_settings(path):
             raise ValueError("Each signal needs an EtherCAT terminal address between 1 and 65535")
         if "master" in signal and not isinstance(signal["master"], str):
             raise ValueError("Signal master, when set, must be an AMS Net ID")
-    return endpoint, signals
+    return endpoint, signals, config.get("camera", {}).get("recorder_url")
 
 
 def load_plc_signals(path):
@@ -154,10 +156,68 @@ class PulseNotReady(RuntimeError):
     pass
 
 
+class CameraRecorder:
+    def __init__(self, url):
+        parts = urlsplit(url)
+        if (parts.scheme not in {"http", "https"} or not parts.hostname or parts.username
+                or parts.password or parts.path not in {"", "/"} or parts.query or parts.fragment):
+            raise ValueError("camera.recorder_url must be the HTTP(S) address of the IDS recorder")
+        self.url = url.rstrip("/")
+        self.opener = build_opener(ProxyHandler({}))
+
+    def request(self, action, *, post=False):
+        request = Request(f"{self.url}/api/{action}", data=b"{}" if post else None,
+                          headers={"Content-Type": "application/json"} if post else {})
+        try:
+            with self.opener.open(request, timeout=1) as response:
+                body = response.read(MAX_RESPONSE + 1)
+            status = json.loads(body)
+        except HTTPError as error:
+            error.close()
+            if error.code == 409:
+                raise PulseNotReady("The IDS recorder is busy. Finish the current recording first.") from error
+            raise PulseNotReady(f"The IDS recorder returned HTTP {error.code}. No pressure pulse was sent.") from error
+        except (OSError, HTTPException, ValueError) as error:
+            raise PulseNotReady("The IDS recorder did not respond. No pressure pulse was sent.") from error
+        if len(body) > MAX_RESPONSE or not isinstance(status, dict):
+            raise PulseNotReady("The IDS recorder returned invalid status. No pressure pulse was sent.")
+        return status
+
+    def wait_for(self, phase, seconds):
+        deadline = time.monotonic() + seconds
+        while True:
+            status = self.request("status")
+            if status.get("phase") == "error":
+                raise PulseNotReady("The IDS could not start. Close the live preview and check the recorder.")
+            if status.get("mode") != "plc" or status.get("active") is not True:
+                raise PulseNotReady("The IDS capture was interrupted. No pressure pulse was sent.")
+            if status.get("phase") == phase:
+                return
+            if time.monotonic() >= deadline or status.get("phase") == "exporting":
+                raise PulseNotReady(f"The IDS did not reach {phase}. No pressure pulse was sent.")
+            time.sleep(0.04)
+
+    def start(self, trigger):
+        self.request("arm", post=True)
+        try:
+            self.wait_for("armed", 5)
+            trigger()
+            self.wait_for("recording", 0.8)
+        except (OSError, RuntimeError, subprocess.TimeoutExpired):
+            try:
+                status = self.request("status")
+                if status.get("mode") == "plc" and status.get("phase") in {"preparing", "armed"}:
+                    self.request("cancel", post=True)
+            except PulseNotReady:
+                pass
+            raise
+
+
 class AdsSource:
     def __init__(self, driver, config, plc_config=None):
         self.driver = str(driver)
-        self.settings, self.signals = load_settings(config)
+        self.settings, self.signals, recorder_url = load_settings(config)
+        self.camera_recorder = CameraRecorder(recorder_url) if recorder_url else None
         self.plc_port, self.plc_signals, self.regulator_max_bar = load_plc_signals(plc_config)
         self.outputs = {row["symbol"]: row for row in self.plc_signals if row["direction"] == "output"}
         inputs = {row["symbol"]: row["type"] for row in self.plc_signals if row["direction"] == "input"}
@@ -173,7 +233,7 @@ class AdsSource:
             args.extend(["--port", str(port)])
         with self.ads_lock:
             run = subprocess.run(args + list(command), capture_output=True, encoding="utf-8",
-                                 errors="replace", timeout=3, check=False)
+                                 errors="replace", timeout=6 if command == ("trigger-camera",) else 3, check=False)
         if run.returncode:
             message = " ".join(run.stderr.split())[:220]
             raise RuntimeError(message or f"ADS driver returned {run.returncode}")
@@ -344,7 +404,8 @@ class AdsSource:
         if not isinstance(action, str) or action not in PULSE_COMMANDS:
             raise ValueError("Choose configure, fire, arm or cancel.")
         keys = {"action", *(field[0] for field in PULSE_FIELDS)} if action == "configure" else {"action"}
-        if payload.keys() != keys:
+        record = action == "fire" and payload.keys() == {"action", "camera"} and payload["camera"] is True
+        if payload.keys() != keys and not record:
             raise ValueError("Unexpected or missing pulse parameters.")
         if action == "configure":
             if (any(type(payload[key]) is not int for key in ("duration_ms", "delay_ms", "valve_mask", "input"))
@@ -357,6 +418,12 @@ class AdsSource:
                 raise PulseNotReady("The TwinCAT pressure pulse interface is unavailable.")
             if status["request_id"] != status["ack_id"]:
                 raise PulseNotReady("The PLC is processing a pulse command.")
+            if record:
+                if self.camera_recorder is None:
+                    raise PulseNotReady("The IDS recorder is not configured.")
+                if status["input"] != 0 or status["state"] != 0 or status["output_mask"] or not status["valve_mask"]:
+                    raise PulseNotReady("Apply an idle software pulse preset and close any manual valves first.")
+                self.camera_recorder.start(lambda: self.request("trigger-camera", port=self.plc_port))
             if action == "configure":
                 if (not status["min_duration_ms"] <= payload["duration_ms"] <= status["max_duration_ms"]
                         or not 0 <= payload["delay_ms"] <= status["max_delay_ms"]):
@@ -471,10 +538,13 @@ class Handler(BaseHTTPRequestHandler):
             snapshot = {**self.server.source.status(), "operator": self.local_operator()}
             snapshot.pop("stepper_control", None)
             snapshot.pop("pulse_control", None)
+            snapshot.pop("pulse_camera_url", None)
             if snapshot["operator"] and self.server.stepper_writer is not None:
                 snapshot["stepper_control"] = True
             if snapshot["operator"] and self.server.pulse_writer is not None:
                 snapshot["pulse_control"] = True
+                if self.server.camera_recorder is not None:
+                    snapshot["pulse_camera_url"] = self.server.camera_recorder.url
             self.send_json(200 if snapshot["state"] == "online" else 503, snapshot)
         elif self.server.serve_page and path in ASSETS:
             filename, content_type = ASSETS[path]
@@ -560,7 +630,8 @@ class Handler(BaseHTTPRequestHandler):
         pass  # Polling clients would otherwise fill the service journal.
 
 
-def make_server(host, port, source, serve_page, writer=None, stepper_writer=None, pulse_writer=None):
+def make_server(host, port, source, serve_page, writer=None, stepper_writer=None, pulse_writer=None,
+                camera_recorder=None):
     if any(write is not None for write in (writer, stepper_writer, pulse_writer)) and host != "127.0.0.1":
         raise ValueError("Output writes require an IPv4 loopback listener")
     server = ThreadingHTTPServer((host, port), Handler)
@@ -569,6 +640,7 @@ def make_server(host, port, source, serve_page, writer=None, stepper_writer=None
     server.writer = writer
     server.stepper_writer = stepper_writer
     server.pulse_writer = pulse_writer
+    server.camera_recorder = camera_recorder
     server.operator_hosts = {f"127.0.0.1:{server.server_port}", f"localhost:{server.server_port}"}
     return server
 
@@ -601,7 +673,8 @@ def main():
                 operator = stack.enter_context(make_server("127.0.0.1", args.operator_port,
                                                            source, True, ads.write_output,
                                                            ads.command_stepper if ads.stepper_enabled else None,
-                                                           ads.command_pulse if ads.plc_port is not None else None))
+                                                           ads.command_pulse if ads.plc_port is not None else None,
+                                                           ads.camera_recorder))
         else:
             source = Upstream(args.upstream, args.preferred_upstream)
         server = stack.enter_context(make_server(args.listen, args.port, source, args.mode == "display"))

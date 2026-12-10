@@ -57,7 +57,7 @@ Die beiden EL7062-Kanäle bilden für die Bedienung **einen Antrieb**. Sie erhal
 ## Offen auf Windows in TwinCAT
 
 1. **DMC-Antrieb in Betrieb nehmen.** Der Build, die aktive PDO-Zuordnung und die Online-Bereitschaft beider Achsen sind bestätigt. Die physischen Kanalrichtungen, Motorparameter und den Stand der Projektfreigabe mit dem Bediener abgleichen. [TwinCAT-DMC-Inbetriebnahme](https://infosys.beckhoff.com/content/1031/el7062/16497196939.html)
-2. **Zuordnung der Lichtschranken abschließen.** Je Lichtschranke einen Signalwechsel beobachten und den physischen Kanal dem vorhandenen `GVL_IO.DI_*`-Symbol zuordnen.
+2. **Signalflanken bei Bedarf im Trace aufzeichnen.** Die Betreiberzuordnung der Lichtschranken ist im Abschnitt „Plant Overview“ eingetragen.
 3. **Fahrtest zurückmelden.** Den folgenden Ablauf verwenden und die Ergebnisse unter „Rückmeldung aus Windows“ eintragen.
 
 ## Fahrtest der beiden Schrittmotoren
@@ -126,6 +126,23 @@ Die EL7062 an Adresse `1001` meldete per CoE Hardware `03`, Firmware `02` und Re
 | `1007` EL2004 | «Channel 1 / Output» `0x1600`, `0x7000:01` | Ausgang | `BOOL` | `851` | `GVL_IO.bSetNozzleOn5` | ADS `FALSE` |
 | `1007` EL2004 | «Channel 2 / Output» `0x1601`, `0x7010:01` | Ausgang | `BOOL` | `851` | `GVL_IO.bSetNozzleOn6` | ADS `FALSE` |
 
+### IDS-Kameratrigger, 10.12.2026
+
+**SPS-Trigger bestätigt um 11:06 AWST.** Der ROSmini stellte den IDS-Rekorder auf eine steigende Flanke an `Line0` scharf und pulsierte `GVL_IO.bTriggerCamera` auf EL2004 `1007.3`. ADS bestätigte `TRUE` und den Rückgang auf `FALSE`. Der Rekorder speicherte 151 Bilder in 2,012 Sekunden bei 75,06 fps ohne verworfene Bilder. Die Aufnahme ist als `plc` gekennzeichnet. Der Server liefert das WebM. Der Rekorder ist wieder inaktiv. Für diesen Triggerpfad steht keine TwinCAT-Änderung aus. [SPS-Testaufnahme](http://169.254.171.85:8765/recordings/20261210T030635-0f1e9693/slowmo.webm)
+
+| Klemme | PDO und Kanal | Richtung und Typ | ADS-Symbol | Nachweis |
+| --- | --- | --- | --- | --- |
+| `1007` EL2004 (zweite EL2004) | Kanal 3, `0x1602`, `0x7020:01` | Ausgang, `BOOL` | Port `851`, `GVL_IO.bTriggerCamera` | TwinCAT-Projektverknüpfung, live `FALSE` bei SPS in `Run` |
+| `1007` EL2004 | Kanal 4, `0x1603`, `0x7030:01` | Ausgang, `BOOL` | Port `851`, `GVL_IO.bTriggerLights` | TwinCAT-Projektverknüpfung, live `FALSE` |
+
+Kanal `1006.3` steuert Düse 3. Nach der USB-Freigabe für das Rekorderkonto durch den Bediener ließ sich die IDS auf eine steigende Flanke an `Line0` scharfstellen. Der Softwaretrigger lieferte 150 Bilder in 1,998 Sekunden ohne Aussetzer. Der Einzelimpuls über ADS lieferte keine Aufnahme. Bei einem zweiten Impuls wurden `TRUE` und danach `FALSE` am SPS-Symbol zurückgelesen. Der direkte IDS-Eingang blieb bei 1.519 Abfragen auf `FALSE`. EL2004 `1007` meldete `Operational`.
+
+Verdrahtung zwischen der zweiten EL2004 und der IDS. Beckhoff führt Ausgang 3 an Klemmstelle 4 und 0 V an Klemmstelle 3. Der optogekoppelte Kameraeingang liegt laut IDS-Datenblatt an Hirose-Pin 7 (+) und 4 (−). Für Windows bleibt die dokumentierte PDO-Zuordnung Grundlage für den Vergleich mit der online aktiven Konfiguration. [Beckhoff-Klemmenbelegung](https://infosys.beckhoff.com/content/1033/el20xx_el2124/1636424587.html) · [IDS-Anschlussbelegung](https://en.ids-imaging.com/IDS/datasheet_pdf.php?sku=AB02780#page=2)
+
+**Nachtest nach korrigierter Verkabelung.** Der IDS-Rekorder war auf `Line0` scharf. ADS bestätigte den SPS-Impuls per Rücklesen von `TRUE` und danach `FALSE`. Die IDS zeichnete keine Aufnahme auf. Bei einem weiteren Impuls blieben der optogekoppelte Eingang `Line0` und die Pegelmaske `LineStatusAll` in 1.339 direkten Abfragen unverändert. EL2004 `1007` meldete `Operational`. Ein direkter CoE-Leseversuch von `7020:01` lieferte ADS `0xD`. Der Kameraausgang steht wieder auf `FALSE`, der Rekorder ist inaktiv.
+
+**IDS-Aufnahme beim Software-Druckluftimpuls.** Die lokale Plant Overview bietet **Record with IDS** für **Trigger pulse**. Der ROSmini stellt die IDS auf `Line0` scharf, sendet eine Flanke über `GVL_IO.bTriggerCamera` und übergibt den Drucklufttrigger an `GVL_PULSE`, sobald die Aufnahme läuft. Die Schnittstelle auf ADS-Port `851` bleibt unverändert. Wenn künftig ein SPS-Eingang beide Aktionen auslösen soll, braucht der TwinCAT-Baustein eine mit dem Preset übernommene Kameraoption. Die Kamera-Flanke soll vor der Ventilöffnung im Trace erscheinen. Für die spätere Umstellung den Kameraausgang zentral im zyklischen Baustein schreiben und den direkten ROSmini-Schreibpfad entsprechend ablösen.
+
 ## ROSmini und Kamera-Laptop
 
 - ROSmini hat die 26 Windows-Einträge am 09.12.2026 mit der ADS-Symboltabelle auf AMS-Port `851` abgeglichen. Namen, Typen und Richtungen stimmen vollständig überein. Alle 26 Werte ließen sich lesen. Die physische PDO-Zuordnung stammt aus der unter Windows geprüften Projektdatei.
@@ -157,7 +174,11 @@ Anwendungsvariablen für die Rubrik **PLC signals** gehören in `plc-signals.tom
 
 ### Plant Overview
 
-Die Windows-Lösung liegt unter [`TwinCAT/BiBaZuMiniTest.sln`](TwinCAT/BiBaZuMiniTest.sln). Die zum Start der 3D-Ansicht benötigten V29-Webdateien liegen im selben Repository unter `web/plant/assets/`.
+Die Windows-Lösung liegt unter [`TwinCAT/BiBaZuMiniTest.sln`](TwinCAT/BiBaZuMiniTest.sln). Die zum Start der 3D-Ansicht benötigten V30-Webdateien liegen im selben Repository unter `web/plant/assets/`.
+
+**V30 am 10.12.2026.** Plant Overview nutzt die Home-Geometrie aus `BiBaZu_Conveyor_V30_NozzleAlign_CharucoTop`. Die Düsenreihen folgen den Schlitzen im CAD. Die beiden ChArUco-Halter sitzen auf der oberen hinteren Schiene. Die Profile erscheinen in Aluminiumoptik, die Walzen in Dunkelgrau, die Walzenhalter in Hellgrau und beide PTFE-Flächen in Weiß. Der Browser hat die Einzelmarkierung von Ventil und Düse im Demo-Modus bestätigt. Die V30-Ansicht ist auf ROSmini und Kamera-Laptop installiert. Sensorpunkte, Walzenachsen und Ventilzuordnung wurden mit den bisherigen Interaktionsdaten abgeglichen.
+
+**Lichtschranken und ChArUco am 10.12.2026.** Blick auf die Rutschenebene. Die Betreiberzuordnung ist links EL1014 `1002.2`, PDO `0x1A01` / `0x6010:01`, `GVL_IO.DI_1002_02`. Rechts ist EL1014 `1002.1`, PDO `0x1A00` / `0x6000:01`, `GVL_IO.DI_1002_01`. Beide sind `BOOL`-Eingänge auf ADS-Port `851`. Beide Symbole wurden live als `TRUE` gelesen. Bei der aktuellen Nutzung des Bauteils als Reflektor bedeutet `FALSE` Bauteil erkannt (grau) und `TRUE` kein Bauteil (rot). Eine fallende Flanke entspricht dem Einsetzen eines Bauteils für ein Hardware-Preset. Das Referenzfoto identifiziert Board A links und Board B rechts mit einer Drehung um 180°.
 
 Die Kachel **Regulator pressure** neben dem 3D-Modell zeigt `GVL_IO.iReadRegulatorFeedback` (EL3164 `1005.3`) als Istwert in bar und `GVL_IO.iSetRegulatorPressure` (EL4102 `1004.1`) als Sollwert. Beide Werte kommen aus der bestehenden Statusabfrage auf ADS-Port `851`. Die Ansicht ist lesend.
 
@@ -167,7 +188,7 @@ Die Kachel **Regulator pressure** neben dem 3D-Modell zeigt `GVL_IO.iReadRegulat
 
 **Softwaretrigger in der GUI.** **Trigger pulse** sendet einen Einzelbefehl und bleibt sofort verfügbar. Die Prüfung weiterer Trigger erfolgt weiter in der SPS. Für Einstellungen, Scharfschalten und Abbruch liest die GUI wie bisher die Quittierung.
 
-Die 3D-Übersicht verwendet die sechs bestehenden Nozzle-Befehlssymbole. Für beide Lichtschranken noch das SPS-Symbol samt Logikpegel bei unterbrochenem Strahl ermitteln und `SICK_GTE6_Left` beziehungsweise `SICK_GTE6_Right` zuordnen. Der Walzenstatus und die Animation folgen dem gemeinsamen Befehl `GVL_STEPPER.bRunRequest`. Die Übersicht zeigt den zuletzt übernommenen Drehzahlsollwert und meldet Kanalfehler mit Fehlercode. Die Förderanwendung benötigt für diese Anzeige keine Positionswerte. [Plant Overview](http://169.254.171.85:8767/overview)
+Die 3D-Übersicht verwendet die sechs bestehenden Nozzle-Befehlssymbole. Die Lichtschranken verwenden die oben dokumentierte Zuordnung. Der Walzenstatus und die Animation folgen dem gemeinsamen Befehl `GVL_STEPPER.bRunRequest`. Die Übersicht zeigt den zuletzt übernommenen Drehzahlsollwert und meldet Kanalfehler mit Fehlercode. Die Förderanwendung benötigt für diese Anzeige keine Positionswerte. [Plant Overview](http://169.254.171.85:8767/overview)
 
 **V29-Pneumatik am 09.12.2026.** Das Home-Modell enthält sechs Lechler-Düsen (`Lechler_Nozzle_2` bis `Lechler_Nozzle_7`) und den Ventilbank-Körper `Valve_Bank_61x32`. Positionen der zwei Sensoren und vier Walzen stimmen mit V28 überein. Die vorhandenen `BOOL`-Befehle `GVL_IO.bSetNozzleOn1` bis `GVL_IO.bSetNozzleOn6` auf ADS-Port `851` färben die Ventile von unten nach oben einzeln ein. Die Einteilung folgt den sechs Anschlussmitten im CAD. Die Düsen folgen standardmäßig der CAD-Reihenfolge. Die reale Schlauchzuordnung durch die Bedienung abgleichen und bei Bedarf die Düsenreihenfolge in `plant/signals.json` eintragen. In **Demo** und mit simulierten Live-Werten geprüft. [Signalzuordnung](README.md#live-signale-zuordnen)
 

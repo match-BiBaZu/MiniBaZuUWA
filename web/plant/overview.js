@@ -60,7 +60,7 @@ function select(id) {
 
 function booleanState(subject, active, symbol) {
   if (subject.kind === "sensor") {
-    return {active, symbol, state: active ? "blocked" : "clear", label: active ? "Blocked" : "Clear"};
+    return {active, symbol, state: active ? "blocked" : "clear", label: active ? "Part detected" : "No part"};
   }
   const label = subject.kind === "drive" ? (active ? "Moving" : "Stopped") : (active ? "On" : "Off");
   return {active, symbol, state: active ? "active" : "inactive", label};
@@ -262,7 +262,7 @@ function render() {
   action.hidden = !demo;
   if (demo) {
     action.textContent = {
-      sensor: detail.active ? "Clear beam" : "Block beam",
+      sensor: detail.active ? "Remove part" : "Show part",
       drive: detail.active ? "Stop rollers" : "Start rollers",
       valve: detail.active ? "Set valve off" : "Set valve on",
     }[selected.kind];

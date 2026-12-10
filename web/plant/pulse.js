@@ -9,6 +9,8 @@ const fire = $("pulse-fire");
 const arm = $("pulse-arm");
 const cancel = $("pulse-cancel");
 const result = $("pulse-result");
+const camera = $("pulse-camera");
+const recorder = $("pulse-recorder");
 const valves = Array.from({length: 6}, (_, index) => {
   const input = document.createElement("input");
   input.type = "checkbox";
@@ -84,6 +86,9 @@ export function renderPulse(nextSnapshot, demo) {
   }
   const settings = draft();
   const software = settings.input === 0;
+  $("pulse-camera-option").hidden = !software || !snapshot.pulse_camera_url;
+  if (snapshot.pulse_camera_url) recorder.href = snapshot.pulse_camera_url;
+  camera.disabled = sending;
   $("pulse-edge-field").hidden = software;
   fire.hidden = !software;
   arm.hidden = software;
@@ -102,11 +107,12 @@ export function renderPulse(nextSnapshot, demo) {
 async function send(command) {
   const order = ++latestCommand;
   const isTrigger = command.action === "fire";
-  if (isTrigger) {
+  const recording = isTrigger && command.camera === true;
+  if (isTrigger && !recording) {
     feedback("");
   } else {
     sending = true;
-    feedback("Sending to PLC…");
+    feedback(recording ? "Starting IDS recording…" : "Sending to PLC…");
     renderPulse(snapshot, demoMode);
   }
   try {
@@ -117,7 +123,8 @@ async function send(command) {
     const reply = await response.json();
     if (!response.ok) throw new Error(reply.error || `Request failed (${response.status}).`);
     if (isTrigger) {
-      if (order === latestCommand) feedback("Trigger sent.");
+      if (order === latestCommand) feedback(recording
+        ? "Recording started. Pressure trigger sent." : "Trigger sent.");
       return;
     }
     pending = {id: reply.request_id, command, until: performance.now() + 10000};
@@ -128,14 +135,15 @@ async function send(command) {
         ? "Command outcome unknown. Check the PLC pulse status." : error.message, true);
     }
   } finally {
-    if (!isTrigger) {
+    if (!isTrigger || recording) {
       sending = false;
       renderPulse(snapshot, demoMode);
     }
   }
 }
 
-form.addEventListener("input", () => {
+form.addEventListener("input", event => {
+  if (event.target === camera) return;
   edited = true;
   renderPulse(snapshot, demoMode);
 });
@@ -144,5 +152,9 @@ form.addEventListener("submit", event => {
   if (!apply.disabled) void send({action: "configure", ...draft()});
 });
 for (const [button, action] of [[fire, "fire"], [arm, "arm"], [cancel, "cancel"]]) {
-  button.addEventListener("click", () => { if (!button.disabled) void send({action}); });
+  button.addEventListener("click", () => {
+    if (button.disabled) return;
+    const record = action === "fire" && snapshot.pulse_camera_url && camera.checked;
+    void send(record ? {action, camera: true} : {action});
+  });
 }

@@ -28,11 +28,13 @@ class SimulatedAds(socketserver.ThreadingTCPServer):
             (0xF021, 0): b"\x01",
             (0xF020, 2): struct.pack("<h", -3210),
             (0xF031, 2): b"\x00",
+            (0xF031, 3): b"\x00",
             (0xF030, 4): struct.pack("<h", 0),
         }
         self.symbols = {
             b"MAIN.In": (2, 33, 32, (0xF021, 0)),
             b"MAIN.Out": (3, 33, 0, (0xF031, 2)),
+            b"GVL_IO.bTriggerCamera": (4, 33, 0, (0xF031, 3)),
         }
         self.handles = {}
         self.writes = []
@@ -163,6 +165,13 @@ def test_cli(executable, server):
     assert run("read", "bool", "MAIN.Out") == "true\n"
     assert run("read", "i16", "@0xF030:4") == "-1234\n"
     assert server.writes == [((0xF031, 2), b"\x01"), ((0xF030, 4), struct.pack("<h", -1234))]
+    assert "restored low" in run("trigger-camera")
+    assert server.writes[-2:] == [((0xF031, 3), b"\x01"), ((0xF031, 3), b"\x00")]
+    assert run("read", "bool", "GVL_IO.bTriggerCamera") == "false\n"
+    run("write", "bool", "GVL_IO.bTriggerCamera", "true")
+    count = len(server.writes)
+    assert "camera output low" in run("trigger-camera", success=False)
+    assert len(server.writes) == count
     assert not server.handles
 
 

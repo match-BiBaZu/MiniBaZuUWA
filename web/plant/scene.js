@@ -1,11 +1,14 @@
 import * as THREE from "three";
 import {OrbitControls} from "three/addons/controls/OrbitControls.js";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import boardA from "./charuco-a.png";
+import boardB from "./charuco-b.png";
 
 const UNIT_Y = new THREE.Vector3(0, 1, 0);
 const vector = coordinates => new THREE.Vector3(...coordinates);
 const airOn = new THREE.Color(0x16dfab);
 const valveId = index => `valve-${index + 1}`;
+const charucoPatterns = {a: boardA, b: boardB};
 
 function tube(start, end, radius, material) {
   const direction = end.clone().sub(start);
@@ -13,6 +16,19 @@ function tube(start, end, radius, material) {
   mesh.position.copy(start).lerp(end, .5);
   mesh.quaternion.setFromUnitVectors(UNIT_Y, direction.normalize());
   return mesh;
+}
+
+async function charucoPaper({node, pattern, corners}) {
+  const texture = await new THREE.TextureLoader().loadAsync(charucoPatterns[pattern]);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(corners.flat(), 3));
+  geometry.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
+  geometry.setIndex([0, 1, 2, 0, 2, 3]);
+  const paper = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({map: texture, toneMapped: false}));
+  paper.name = `${node}_Paper`;
+  return paper;
 }
 
 function localMaterials(node) {
@@ -84,6 +100,8 @@ export async function mountScene(viewport, select) {
   }
   const scene = new THREE.Scene();
   scene.add(model);
+  const boards = await Promise.all((geometry.charuco ?? []).map(charucoPaper));
+  for (const board of boards) scene.add(board);
   scene.add(new THREE.HemisphereLight(0xe4f5ff, 0x647287, 2.1));
   const key = new THREE.DirectionalLight(0xfff9ef, 2.45);
   key.position.set(1, 1.6, 1);

@@ -111,7 +111,7 @@ Die Seite ist am [Kamera-Laptop auf Port 8767](http://MiniDashasMiniBazuBook.iso
 
 ## Plant Overview
 
-Die Seite [Plant Overview](http://169.254.171.85:8767/overview) visualisiert die Förderanlage in der V29-Home-Stellung. **Live** zeigt den SPS-Stand an. **Demo** bietet pro ausgewählter Komponente eine Aktion im Browser. Klicks auf Sensoren, Rollen oder Düsen im Modell und auf Einträge in der Seitenleiste öffnen das jeweilige Signaldetail. **Pneumatics view** zeigt Düsen und Ventilbank aus der Nähe. Aktive Ausgangsbefehle färben jeweils das zugehörige Ventil und die zugeordnete Düse ein. Die Strahlen und die Walzengeschwindigkeit sind schematisch.
+Die Seite [Plant Overview](http://169.254.171.85:8767/overview) visualisiert die Förderanlage in der V30-Home-Stellung. Die sechs Düsenreihen folgen den Schlitzen im CAD und die ChArUco-Halter sitzen auf der oberen hinteren Schiene. **Live** zeigt den SPS-Stand an. **Demo** bietet pro ausgewählter Komponente eine Aktion im Browser. Klicks auf Sensoren, Rollen oder Düsen im Modell und auf Einträge in der Seitenleiste öffnen das jeweilige Signaldetail. **Pneumatics view** zeigt Düsen und Ventilbank aus der Nähe. Aktive Ausgangsbefehle färben jeweils das zugehörige Ventil und die zugeordnete Düse ein. Die Strahlen und die Walzengeschwindigkeit sind schematisch.
 
 Die Kachel **Regulator pressure** zeigt den Istwert des Druckreglers und den Sollwert in bar. Auf breiten Bildschirmen steht sie links neben dem zentrierten 3D-Modell. Bei schmaleren Fenstern steht sie oberhalb des Modells. Beide Werte stammen aus derselben SPS-Statusabfrage wie das I/O-Dashboard. Bei einer Verbindungsunterbrechung trägt der letzte verfügbare Messwert den Status **Last known** und seinen Zeitstempel.
 
@@ -119,13 +119,13 @@ Auf ROSmini oder dem Kamera-Laptop öffnet `http://127.0.0.1:8768/overview` die 
 
 ### Modell exportieren und installieren
 
-Das V29-Modell, die Geometriedaten, der JavaScript-Build und die Three.js-Lizenz sind in `web/plant/assets/` enthalten. Der Dashboard-Server kann diese Dateien direkt aus dem Checkout ausliefern.
+Das V30-Modell, die Geometriedaten, der JavaScript-Build und die Three.js-Lizenz sind in `web/plant/assets/` enthalten. Der Dashboard-Server kann diese Dateien direkt aus dem Checkout ausliefern.
 
-Zum erneuten Export stammt die V29-STEP-Datei aus `BiBaZu_Conveyor_V29_PneumaticsIntegrated`. Der Export verwendet Python mit CadQuery-OCP `8.0.1.1.0`, im UWA-Workspace unter `.venvs/oak-model` verfügbar. Three.js und esbuild sind im Lockfile von `web/plant` versioniert.
+Die V30-STEP-Datei stammt aus `BiBaZu_Conveyor_V30_NozzleAlign_CharucoTop`. Beim Export erhalten die Profile Aluminiumoptik, die Walzen Dunkelgrau, die Walzenhalter Hellgrau und beide PTFE-Flächen Weiß. Der Export verwendet Python mit CadQuery-OCP `8.0.1.1.0`, im UWA-Workspace unter `.venvs/oak-model` verfügbar. Three.js und esbuild sind im Lockfile von `web/plant` versioniert.
 
 ```bash
 cad_python=~/UWA_ws/.venvs/oak-model/bin/python
-model=~/Downloads/BiBaZu_Conveyor_V29_PneumaticsIntegrated/V29_Conveyor_Home.step
+model=~/Downloads/BiBaZu_Conveyor_V30_NozzleAlign_CharucoTop/V30_Conveyor_Home.step
 "$cad_python" tools/export_plant.py "$model" web/plant/assets
 npm --prefix web/plant ci --ignore-scripts
 npm --prefix web/plant run build
@@ -135,14 +135,20 @@ Zur Installation neben den Dashboard-Dateien auch `web/status.js`, `web/plant/{i
 
 ### Live-Signale zuordnen
 
-Je Lichtschranke unter dem CAD-Namen in `plant/signals.json` das bestätigte SPS-Symbol und mit `blockedWhen` den SPS-Wert für einen unterbrochenen Strahl angeben. Walzenanimation und Status folgen der gemeinsamen SPS-Laufanforderung `GVL_STEPPER.bRunRequest`. **Last applied setpoint** zeigt den zuletzt übernommenen Drehzahlsollwert. Die Visualisierung der Walzen benötigt keine Positionswerte. Aktive Kanalfehler erscheinen am betroffenen Motor mit SPS-Fehlercode. Die optionalen SPS-Werte sind in `plc-signals.toml` konfiguriert. Die Darstellung kann in **Demo** geprüft werden.
+Die Lichtschranken sind aus Sicht auf die Rutsche in `plant/signals.json` mit EL1014 `1002.2` links und `1002.1` rechts verknüpft. Das Bauteil dient als Reflektor. Bei `LOW` zeigt die GUI **Part detected** mit grauem Strahl, bei `HIGH` **No part** mit rotem Strahl. `blockedWhen` setzt den Pegel für **Part detected**.
+
+Walzenanimation und Status folgen der gemeinsamen SPS-Laufanforderung `GVL_STEPPER.bRunRequest`. **Last applied setpoint** zeigt den zuletzt übernommenen Drehzahlsollwert. Aktive Kanalfehler erscheinen am betroffenen Motor mit SPS-Fehlercode. Die optionalen SPS-Werte sind in `plc-signals.toml` konfiguriert. Die Darstellung kann in **Demo** geprüft werden.
 
 Standardmäßig folgen die CAD-Düsen `Lechler_Nozzle_2` bis `Lechler_Nozzle_7` den SPS-Ausgängen `GVL_IO.bSetNozzleOn1` bis `GVL_IO.bSetNozzleOn6` in dieser Reihenfolge. Nach Abgleich der Schläuche kann `plant/signals.json` den optionalen Schlüssel `nozzles` mit allen sechs CAD-Namen in SPS-Ausgangsreihenfolge enthalten. Der CAD-Körper `Valve_Bank_61x32` erhält seine sechs farblich getrennten Bereiche anhand der Anschlussmitten im STEP-Modell. Ausgang 1 markiert das unterste Ventil, Ausgang 6 das oberste.
+
+Die ChArUco-Texturen folgen den gedruckten 7 × 5 Boards aus BiBaZu_6DoF_Pose_Tracker (DICT_4X4_50, Feldgröße 12 mm, Markergröße 9 mm). Die Frontaufnahme vom 07.12.2026 zeigt links Board A (IDs 0–16) und rechts Board B (IDs 20–36), um 180° gedreht. Der Exporter positioniert die Texturen anhand der beiden V30-Halter. Der JavaScript-Build enthält beide Texturen.
 
 ### Druckluftimpuls
 
 Die [lokale Plant Overview](http://127.0.0.1:8768/overview) bietet unter **Pressure pulse** die Auswahl von Ventilen, Impulsdauer, Verzögerung und Trigger. Mit **Apply settings** übernimmst du die Parameter in die SPS. Danach löst **Trigger pulse** einen Softwareimpuls aus oder **Arm input** schaltet den ausgewählten SPS-Eingang und die gewählte Flanke scharf. **Cancel / disarm** beendet oder entwaffnet die Impulsfunktion. Die SPS übernimmt die Zeitsteuerung und schreibt die Ventilausgänge. Für kurze Impulse bleibt der Zähler abgeschlossener Impulse in der Anzeige erhalten.
 
 **Trigger pulse** bleibt nach dem Absenden sofort verfügbar. Die SPS entscheidet über jeden weiteren Trigger. **Apply settings**, **Arm input** und **Cancel / disarm** zeigen weiterhin die SPS-Quittierung an.
+
+Bei einem Softwaretrigger startet **Record with IDS** zuerst die Kameraaufnahme und sendet danach den Druckluftbefehl. Die Kamera erhält ihre steigende Flanke an `Line0` über EL2004 `1007.3`. Die SPS steuert weiterhin die eingestellte Verzögerung und Öffnungsdauer der Ventile. Die Option steht in der lokalen Bedienansicht bereit, wenn in `source.toml` unter `[camera]` die `recorder_url` gesetzt ist und die installierte ADS-CLI `trigger-camera` unterstützt. Den laufenden Live-Preview bei Bedarf mit `q` oder `Esc` schließen. Die fertige Aufnahme erscheint unter **Open IDS recorder**. Für **Arm input** erfordert eine Kameraauslösung durch dieselbe Eingangsflanke eine Erweiterung des TwinCAT-Bausteins.
 
 Die Bedienelemente erscheinen, sobald TwinCAT die Schnittstelle `GVL_PULSE` auf ADS-Port `851` bereitstellt. In der LAN-Ansicht sind Impulszustand und zuletzt übernommene Einstellungen lesbar. [TwinCAT-Auftrag und ADS-Vertrag](TWINCAT_DRUCKLUFTIMPULS.md)
